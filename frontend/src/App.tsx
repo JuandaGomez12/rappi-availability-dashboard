@@ -265,6 +265,9 @@ function HeatMap({ heat, sel, h0, h1, inc }: { heat: ReturnType<typeof heatmap>;
   const hour = cell ? heat.hours[cell.j] : 0
   const cols = heat.hours.map((h, j) => [h, j] as const).filter(([h]) => h >= h0 && h <= h1)
   const rows = heat.rows.filter(r => sel.has(r.day))
+  const [more, setMore] = useState(false)
+  const mob = window.innerWidth < 640
+  const shown = mob && !more ? rows.slice(0, 3) : rows
   useEffect(() => { if (cell && (!sel.has(cell.day) || hour < h0 || hour > h1)) setCell(null) }, [sel, h0, h1])
   const L = cell ? legendOf(c?.dev) : LEGEND.find(l => l.key === leg)
   const cellInc = cell ? inc.filter(i => i.day === cell.day && Number(i.start.slice(11, 13)) <= hour && Number(i.end.slice(11, 13)) >= hour) : []
@@ -273,16 +276,21 @@ function HeatMap({ heat, sel, h0, h1, inc }: { heat: ReturnType<typeof heatmap>;
       <div className="overflow-x-auto">
         <table className="w-full table-fixed border-separate border-spacing-0.5 text-[10px]">
           <thead><tr><th className="w-11 sm:w-16" />{cols.map(([h]) => <th key={h} className="font-normal text-slate-400">{h}</th>)}</tr></thead>
-          <tbody>{rows.map(r => (
+          <tbody>{shown.map(r => (
             <tr key={r.day}>
               <td className="w-px whitespace-nowrap pr-1.5 text-left text-slate-500 sm:pr-2">{dayLabel(r.day).replace(/ feb$/, '')}</td>
               {cols.map(([, j]) => [r.cells[j], j] as const).map(([x, j]) => (
                 <td key={j} onClick={() => { setLeg(null); setCell(cell?.day === r.day && cell.j === j ? null : { day: r.day, j }) }}
-                  className={`h-5 cursor-pointer rounded sm:h-6 sm:min-w-6 ${heatColor(x?.dev)} ${cell?.day === r.day && cell.j === j ? 'outline-2 outline-black' : 'hover:outline hover:outline-1 hover:outline-black'}`} />
+                  className={`h-8 cursor-pointer rounded sm:h-6 sm:min-w-6 ${heatColor(x?.dev)} ${cell?.day === r.day && cell.j === j ? 'outline-2 outline-black' : 'hover:outline hover:outline-1 hover:outline-black'}`} />
               ))}
             </tr>))}
           </tbody>
         </table>
+        {mob && rows.length > 3 && (
+          <button onClick={() => setMore(m => !m)} className="mt-2 flex w-full items-center justify-center gap-1 rounded-lg border border-black bg-[#EFE6D6] py-1.5 text-xs font-semibold">
+            {more ? 'Ver menos' : `Ver los ${rows.length} días`}<ChevronDown size={14} className={more ? 'rotate-180' : ''} />
+          </button>
+        )}
         {rows.length === 0 && <p className="py-6 text-center text-sm text-slate-400">Selecciona al menos un día en los filtros</p>}
       </div>
       <div className="mt-2 flex flex-wrap gap-2 text-[11px] text-slate-600">

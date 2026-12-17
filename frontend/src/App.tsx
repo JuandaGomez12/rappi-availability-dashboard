@@ -81,7 +81,8 @@ export default function App() {
                 </button>
               ))}
             </div>
-            <div className={`flex-wrap gap-1.5 max-sm:mt-3 ${menu === 'days' ? 'flex' : 'hidden'} sm:flex`}>
+            {menu === 'days' && <MonthCal allDays={allDays} sel={sel} toggle={toggle} setAll={() => setSel(new Set(allDays))} />}
+            <div className="hidden flex-wrap gap-1.5 sm:flex">
               {allDays.map(d => (
                 <button key={d} onClick={() => toggle(d)} className={`rounded-full px-3 py-1 text-xs font-medium transition ${sel.has(d) ? 'bg-slate-900 text-white' : 'bg-[#EFE6D6] text-slate-500 hover:bg-[#E6DAC4]'}`}>{dayLabel(d)}</button>
               ))}
@@ -194,6 +195,27 @@ export default function App() {
 
       </main>
       <ChatWidget all={all} inc={incAll} />
+    </div>
+  )
+}
+
+// Calendario de febrero 2026 (solo celular): verde = días con datos
+function MonthCal({ allDays, sel, toggle, setAll }: { allDays: string[]; sel: Set<string>; toggle: (d: string) => void; setAll: () => void }) {
+  const first = new Date(2026, 1, 1).getDay(), n = 28
+  const cells = [...Array(first).fill(null), ...Array.from({ length: n }, (_, i) => `2026-02-${String(i + 1).padStart(2, '0')}`)]
+  return (
+    <div className="mt-3 rounded-xl border border-black bg-[#F1E8D8] p-3 sm:hidden">
+      <div className="mb-2 flex items-center justify-between"><b className="text-sm">Febrero 2026</b><button onClick={setAll} className="text-xs font-semibold text-[#FF441F]">Todos los días</button></div>
+      <div className="grid grid-cols-7 gap-1 text-center text-[11px]">
+        {['D', 'L', 'M', 'M', 'J', 'V', 'S'].map((d, i) => <div key={i} className="pb-1 font-semibold text-slate-500">{d}</div>)}
+        {cells.map((d, i) => {
+          if (!d) return <div key={i} />
+          const has = allDays.includes(d), on = sel.has(d)
+          return <button key={d} disabled={!has} onClick={() => toggle(d)}
+            className={`aspect-square rounded-lg text-sm font-medium ${!has ? 'text-slate-300' : on ? 'border-2 border-black bg-emerald-500 text-white' : 'border-2 border-emerald-500 bg-emerald-50 text-emerald-700'}`}>{Number(d.slice(8))}</button>
+        })}
+      </div>
+      <div className="mt-2 flex gap-3 text-[11px] text-slate-600"><span className="flex items-center gap-1"><i className="h-3 w-3 rounded bg-emerald-500" />Seleccionado</span><span className="flex items-center gap-1"><i className="h-3 w-3 rounded border-2 border-emerald-500 bg-emerald-50" />Con datos</span><span className="text-slate-400">Gris: sin datos</span></div>
     </div>
   )
 }

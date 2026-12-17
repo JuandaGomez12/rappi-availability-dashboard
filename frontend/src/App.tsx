@@ -148,7 +148,7 @@ export default function App() {
             </Card>
           </div>
 
-          <HeatMap heat={heat} sel={sel} inc={incAll} />
+          <HeatMap heat={heat} sel={sel} h0={h0} h1={h1} inc={incAll} />
 
           <Card title={`Incidentes detectados (${inc.length})`} hint={`Caída > ${th}% vs mediana de los 15 min previos, 9–21h`}>
             {inc.length === 0 ? <p className="py-6 text-center text-sm text-slate-400">Sin incidentes con este umbral 🎉</p> : (
@@ -221,28 +221,32 @@ const LEGEND = [
 ]
 const legendOf = (dev?: number) => LEGEND[dev === undefined ? 4 : dev <= -25 ? 0 : dev <= -10 ? 1 : dev >= 10 ? 3 : 2]
 
-function HeatMap({ heat, sel, inc }: { heat: ReturnType<typeof heatmap>; sel: Set<string>; inc: ReturnType<typeof detectIncidents> }) {
+function HeatMap({ heat, sel, h0, h1, inc }: { heat: ReturnType<typeof heatmap>; sel: Set<string>; h0: number; h1: number; inc: ReturnType<typeof detectIncidents> }) {
   const [cell, setCell] = useState<{ day: string; j: number } | null>(null)
   const [leg, setLeg] = useState<string | null>(null)
   const c = cell ? heat.rows.find(r => r.day === cell.day)!.cells[cell.j] : null
   const hour = cell ? heat.hours[cell.j] : 0
+  const cols = heat.hours.map((h, j) => [h, j] as const).filter(([h]) => h >= h0 && h <= h1)
+  const rows = heat.rows.filter(r => sel.has(r.day))
+  useEffect(() => { if (cell && (!sel.has(cell.day) || hour < h0 || hour > h1)) setCell(null) }, [sel, h0, h1])
   const L = cell ? legendOf(c?.dev) : LEGEND.find(l => l.key === leg)
   const cellInc = cell ? inc.filter(i => i.day === cell.day && Number(i.start.slice(11, 13)) <= hour && Number(i.end.slice(11, 13)) >= hour) : []
   return (
     <Card title="Mapa de calor: día × hora" hint="Toca un cuadro o un color de la leyenda">
       <div className="overflow-x-auto">
         <table className="w-full border-separate border-spacing-0.5 text-[10px]">
-          <thead><tr><th />{heat.hours.map(h => <th key={h} className="font-normal text-slate-400">{h}</th>)}</tr></thead>
-          <tbody>{heat.rows.map(r => (
-            <tr key={r.day} className={sel.has(r.day) ? '' : 'opacity-30'}>
-              <td className="whitespace-nowrap pr-2 text-right text-slate-500">{dayLabel(r.day)}</td>
-              {r.cells.map((x, j) => (
+          <thead><tr><th />{cols.map(([h]) => <th key={h} className="font-normal text-slate-400">{h}</th>)}</tr></thead>
+          <tbody>{rows.map(r => (
+            <tr key={r.day}>
+              <td className="w-px whitespace-nowrap pr-2 text-left text-slate-500">{dayLabel(r.day)}</td>
+              {cols.map(([, j]) => [r.cells[j], j] as const).map(([x, j]) => (
                 <td key={j} onClick={() => { setLeg(null); setCell(cell?.day === r.day && cell.j === j ? null : { day: r.day, j }) }}
                   className={`h-6 min-w-6 cursor-pointer rounded ${heatColor(x?.dev)} ${cell?.day === r.day && cell.j === j ? 'outline-2 outline-black' : 'hover:outline hover:outline-1 hover:outline-black'}`} />
               ))}
             </tr>))}
           </tbody>
         </table>
+        {rows.length === 0 && <p className="py-6 text-center text-sm text-slate-400">Selecciona al menos un día en los filtros</p>}
       </div>
       <div className="mt-2 flex flex-wrap gap-2 text-[11px] text-slate-600">
         {LEGEND.map(l => (

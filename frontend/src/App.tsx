@@ -56,7 +56,7 @@ export default function App() {
         </div>
       </header>
 
-      <main className="mx-auto grid max-w-[1500px] grid-cols-1 gap-5 px-3 pb-20 pt-4 sm:px-6 sm:pt-5">
+      <main className="mx-auto grid max-w-[1500px] grid-cols-1 gap-5 pb-20 pl-3 pr-[4.75rem] pt-4 sm:pl-6 sm:pr-28 sm:pt-5">
         <div className="min-w-0 space-y-5">
           {scenario && <div className="rounded-xl border border-orange-200 bg-orange-50 px-4 py-3 text-sm text-orange-900"><b>Escenario de prueba:</b> domingo 8 y martes 10 de feb, 8–22h. Dos caídas fuertes: domingo 8 a las 18:32 (−44%) y martes 10 a las 15:25 (−71% durante 76 min). Pregúntale al asistente por ellas.</div>}
 

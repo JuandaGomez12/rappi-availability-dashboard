@@ -14,6 +14,6 @@
 
 ## 3. Herramientas de AI, trade-offs y siguientes pasos (≈45 s)
 - **Claude Code**: análisis del dataset (formato ancho, 201 archivos), código, despliegue.
-- **RAG**: 239 fichas de hechos generadas de los datos → búsqueda BM25 en el navegador (sin descargas) → **Qwen3-32B en Groq** redacta en ~1 s, con un "dato calculado" exacto para que no invente cifras. Primero probamos Qwen 0.5B/1.5B dentro del navegador: el pequeño inventaba datos y el grande pesaba ~1,8 GB, inviable para un QR en celular.
+- **RAG**: 239 fichas de hechos generadas de los datos → búsqueda BM25 en el navegador (sin descargas) → **Qwen3.8-27B en Groq** redacta en ~1 s, con un "dato calculado" exacto para que no invente cifras. Primero probamos Qwen 0.5B/1.5B dentro del navegador: el pequeño inventaba datos y el grande pesaba ~1,8 GB, inviable para un QR en celular.
 - **Por qué así**: se abre desde un QR en cualquier celular, sin servidor propio (GitHub Pages). Costo: la key va en el sitio; en producción iría detrás de un proxy.
 - **Siguiente paso**: datos por tienda/ciudad, alertas en tiempo real (Slack) cuando cae >15%, y un LLM más grande en servidor para preguntas abiertas.

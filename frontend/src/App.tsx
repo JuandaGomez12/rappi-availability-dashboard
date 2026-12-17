@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ReferenceArea, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { Activity, AlertTriangle, Clock, FlaskConical, Store, TrendingDown, TrendingUp, RotateCcw, Siren, MessageCircle } from 'lucide-react'
+import { Activity, AlertTriangle, Clock, FlaskConical, Store, TrendingDown, TrendingUp, RotateCcw, Siren, MessageCircle, Info } from 'lucide-react'
 import { type Point, loadData, days as getDays, filterPts, detectIncidents, kpis, dailySummary, hourlyProfile, downsample, heatmap, dayLabel, dayName, fmt, fmtM, hhmm } from './analytics'
 import { Chat } from './Chat'
 
@@ -33,8 +33,8 @@ export default function App() {
   if (!all.length) return <div className="grid h-screen place-items-center text-slate-500">Cargando datos…</div>
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800">
-      <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/90 backdrop-blur">
+    <div className="min-h-screen bg-[#EFE6D6] text-slate-800">
+      <header className="sticky top-0 z-20 border-b border-black bg-[#EFE6D6]/90 backdrop-blur">
         <div className="mx-auto flex max-w-[1500px] items-center gap-3 px-4 py-3 sm:px-6">
           <div className="grid h-9 w-9 place-items-center rounded-xl bg-[#FF441F] text-white"><Store size={20} /></div>
           <div>
@@ -42,7 +42,7 @@ export default function App() {
             <p className="hidden text-xs text-slate-500 sm:block">Tiendas visibles en la app · 1–11 feb 2026 · {fmt(all.length)} minutos</p>
           </div>
           <div className="ml-auto flex gap-2">
-            <button onClick={reset} className="flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50"><RotateCcw size={15} /><span className="hidden sm:inline">Ver todo</span></button>
+            <button onClick={reset} className="flex items-center gap-1.5 rounded-lg border border-black bg-[#FAF5EC] px-3 py-2 text-sm hover:bg-[#F3EBDD]"><RotateCcw size={15} /><span className="hidden sm:inline">Ver todo</span></button>
             <button onClick={loadScenario} className="flex items-center gap-1.5 rounded-lg bg-[#FF441F] px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#e63a17]"><FlaskConical size={15} /><span className="hidden sm:inline">Cargar escenario de prueba</span><span className="sm:hidden">Demo</span></button>
           </div>
         </div>
@@ -61,7 +61,7 @@ export default function App() {
           )}
 
           {/* Filtros */}
-          <section className="rounded-2xl border border-slate-200 bg-white p-4">
+          <section className="rounded-2xl border border-black bg-[#FAF5EC] p-4">
             <div className="flex flex-wrap gap-1.5">
               {allDays.map(d => (
                 <button key={d} onClick={() => toggle(d)} className={`rounded-full px-3 py-1 text-xs font-medium transition ${sel.has(d) ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'}`}>{dayLabel(d)}</button>
@@ -76,12 +76,12 @@ export default function App() {
 
           {/* KPIs */}
           {k && (
-            <section className="grid grid-cols-2 gap-3 xl:grid-cols-5">
-              <Kpi icon={<TrendingUp size={16} />} label="Pico de tiendas" value={fmtM(k.peak.v)} sub={`${dayLabel(k.peak.day)} · ${hhmm(k.peak.t)}`} />
-              <Kpi icon={<Activity size={16} />} label="Promedio" value={fmtM(k.avg)} sub={`${sel.size} días · ${h0}–${h1}h`} />
-              <Kpi icon={<TrendingDown size={16} />} label="Mínimo (9–21h)" value={fmtM(k.low.v)} sub={`${dayLabel(k.low.day)} · ${hhmm(k.low.t)}`} />
-              <Kpi icon={<AlertTriangle size={16} />} label="Incidentes" value={String(k.incidents)} sub={`${k.incMin} min · peor −${k.worst ? k.worst.dropPct.toFixed(0) : 0}%`} tone={k.incidents ? 'bad' : 'ok'} />
-              <Kpi icon={<Clock size={16} />} label="Tiempo sin incidente" value={`${k.uptime.toFixed(2)}%`} sub="del horario 9–21h" tone={k.uptime < 99 ? 'bad' : 'ok'} />
+            <section className="grid grid-cols-2 items-start gap-3 xl:grid-cols-5">
+              <Kpi info="Máximo de tiendas visibles al mismo tiempo en el periodo filtrado. Indica la capacidad real de oferta en la hora de mayor demanda: si el pico baja, hay menos opciones justo cuando más usuarios compran." icon={<TrendingUp size={16} />} label="Pico de tiendas" value={fmtM(k.peak.v)} sub={`${dayLabel(k.peak.day)} · ${hhmm(k.peak.t)}`} />
+              <Kpi info="Promedio de tiendas visibles en el rango de días y horas elegido. Es la línea base para comparar días y detectar si la oferta se está deteriorando." icon={<Activity size={16} />} label="Promedio" value={fmtM(k.avg)} sub={`${sel.size} días · ${h0}–${h1}h`} />
+              <Kpi info="El punto más bajo durante el horario operativo (9–21h). Un mínimo muy bajo fuera de la apertura de la mañana suele delatar una caída de la plataforma." icon={<TrendingDown size={16} />} label="Mínimo (9–21h)" value={fmtM(k.low.v)} sub={`${dayLabel(k.low.day)} · ${hhmm(k.low.t)}`} />
+              <Kpi info="Caídas súbitas: momentos en que las tiendas visibles bajan más que el umbral frente a los 15 minutos previos. Cada incidente son pedidos perdidos y usuarios que ven la app vacía." icon={<AlertTriangle size={16} />} label="Incidentes" value={String(k.incidents)} sub={`${k.incMin} min · peor −${k.worst ? k.worst.dropPct.toFixed(0) : 0}%`} tone={k.incidents ? 'bad' : 'ok'} />
+              <Kpi info="Porcentaje del horario operativo sin caídas. Es el indicador de confiabilidad: por debajo de 99% el problema ya es visible para los usuarios y para los aliados." icon={<Clock size={16} />} label="Tiempo sin incidente" value={`${k.uptime.toFixed(2)}%`} sub="del horario 9–21h" tone={k.uptime < 99 ? 'bad' : 'ok'} />
             </section>
           )}
 
@@ -134,10 +134,10 @@ export default function App() {
             {inc.length === 0 ? <p className="py-6 text-center text-sm text-slate-400">Sin incidentes con este umbral 🎉</p> : (
               <div className="max-h-72 overflow-auto">
                 <table className="w-full text-sm">
-                  <thead className="sticky top-0 bg-white text-left text-xs uppercase text-slate-400"><tr><th className="py-2">Día</th><th>Ventana</th><th>Duración</th><th className="text-right">Antes</th><th className="text-right">Mínimo</th><th className="text-right">Caída</th></tr></thead>
+                  <thead className="sticky top-0 bg-[#FAF5EC] text-left text-xs uppercase text-slate-400"><tr><th className="py-2">Día</th><th>Ventana</th><th>Duración</th><th className="text-right">Antes</th><th className="text-right">Mínimo</th><th className="text-right">Caída</th></tr></thead>
                   <tbody>
                     {[...inc].sort((a, b) => b.dropPct - a.dropPct).map(i => (
-                      <tr key={i.start} className="border-t border-slate-100">
+                      <tr key={i.start} className="border-t border-black/10">
                         <td className="py-2 capitalize">{dayName(i.day)} {Number(i.day.slice(8))}</td><td>{hhmm(i.start)}–{hhmm(i.end)}</td><td>{i.minutes} min</td>
                         <td className="text-right tabular-nums">{fmt(i.baseline)}</td><td className="text-right tabular-nums">{fmt(i.minV)}</td>
                         <td className="text-right"><span className={`rounded-md px-2 py-0.5 text-xs font-semibold ${i.dropPct > 40 ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'}`}>−{i.dropPct.toFixed(1)}%</span></td>
@@ -164,19 +164,21 @@ function Range({ label, value, min, max, onChange, suffix }: { label: string; va
   )
 }
 
-function Kpi({ icon, label, value, sub, tone }: { icon: React.ReactNode; label: string; value: string; sub: string; tone?: 'ok' | 'bad' }) {
+function Kpi({ icon, label, value, sub, tone, info }: { icon: React.ReactNode; label: string; value: string; sub: string; tone?: 'ok' | 'bad'; info: string }) {
+  const [open, setOpen] = useState(false)
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-4">
-      <div className={`flex items-center gap-1.5 text-xs font-medium ${tone === 'bad' ? 'text-red-600' : tone === 'ok' ? 'text-emerald-600' : 'text-slate-500'}`}>{icon}{label}</div>
+    <button onClick={() => setOpen(o => !o)} className={`rounded-2xl border border-black bg-[#FAF5EC] p-4 text-left transition hover:-translate-y-0.5 hover:shadow-[3px_3px_0_#000] ${open ? 'shadow-[3px_3px_0_#000]' : ''}`}>
+      <div className={`flex items-center gap-1.5 text-xs font-medium ${tone === 'bad' ? 'text-red-600' : tone === 'ok' ? 'text-emerald-600' : 'text-slate-500'}`}>{icon}{label}<Info size={12} className="ml-auto text-slate-400" /></div>
       <div className="mt-1 text-2xl font-bold tabular-nums">{value}</div>
-      <div className="text-xs text-slate-400">{sub}</div>
-    </div>
+      <div className="text-xs text-slate-500">{sub}</div>
+      {open && <p className="mt-2 border-t border-black/15 pt-2 text-xs leading-relaxed text-slate-700">{info}</p>}
+    </button>
   )
 }
 
 function Card({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-4">
+    <section className="rounded-2xl border border-black bg-[#FAF5EC] p-4">
       <div className="mb-3 flex items-baseline justify-between gap-2"><h2 className="font-semibold">{title}</h2>{hint && <span className="text-xs text-slate-400">{hint}</span>}</div>
       {children}
     </section>

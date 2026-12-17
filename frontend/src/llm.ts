@@ -1,8 +1,8 @@
-// LLM alojado: Qwen3-32B en Groq (API compatible con OpenAI), con streaming.
+// LLM alojado: Qwen3.8-27B en Groq (API compatible con OpenAI), con streaming.
 const KEY = import.meta.env.VITE_GROQ_KEY as string | undefined
-const MODEL = 'qwen/qwen3-32b'
+const MODEL = 'qwen/qwen3.8-27b'
 export const hasLLM = () => !!KEY
-export const LLM_LABEL = 'Qwen3-32B · Groq'
+export const LLM_LABEL = 'Qwen3.8-27B · Groq'
 
 export const SYSTEM = 'Eres el analista de datos de Rappi sobre disponibilidad de tiendas (tiendas visibles en la app). Responde en español, claro y corto (máximo 4 frases o viñetas "•"). Usa SOLO el DATO CALCULADO y las FICHAS; copia las cifras tal cual aparecen. Si la respuesta no está ahí, dilo. Si preguntan por causas, aclara que el dato solo muestra conteos y marca cualquier explicación como hipótesis. Puedes usar **negritas**.'
 

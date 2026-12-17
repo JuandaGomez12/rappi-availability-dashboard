@@ -14,6 +14,6 @@
 
 ## 3. Herramientas de AI, trade-offs y siguientes pasos (≈45 s)
 - **Claude Code**: análisis del dataset (formato ancho, 201 archivos), código, despliegue.
-- **RAG en el navegador**: 239 fichas de hechos → embeddings `multilingual-e5-small` → top-6 → **Qwen2.5** (1.5B en WebGPU, 0.5B en CPU) redacta. Se le pasa además un "dato calculado" exacto, porque un modelo pequeño sin eso inventa cifras (lo probamos: el 0.5B solo daba respuestas erradas).
-- **Por qué así**: cero servidor y cero API key → gratis en GitHub Pages y los datos no salen del navegador. Costo: primera carga de ~1,3 GB de modelos (luego en caché).
+- **RAG en el navegador**: 239 fichas de hechos → embeddings `multilingual-e5-small` → top-6 → **Qwen2.5-1.5B** en WebGPU redacta. Se le pasa además un "dato calculado" exacto, porque un modelo pequeño sin eso inventa cifras (lo probamos: el 0.5B solo daba respuestas erradas).
+- **Por qué así**: cero servidor y cero API key → gratis en GitHub Pages y los datos no salen del navegador. Costo: primera carga de ~1,9 GB de modelos (luego en caché).
 - **Siguiente paso**: datos por tienda/ciudad, alertas en tiempo real (Slack) cuando cae >15%, y un LLM más grande en servidor para preguntas abiertas.

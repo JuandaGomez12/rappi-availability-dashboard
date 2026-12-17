@@ -56,7 +56,7 @@ export default function App() {
         </div>
       </header>
 
-      <main className="mx-auto grid max-w-[1500px] grid-cols-1 gap-5 px-3 py-4 sm:px-6 sm:py-5">
+      <main className="mx-auto grid max-w-[1500px] grid-cols-1 gap-5 px-3 pb-20 pt-4 sm:px-6 sm:pt-5">
         <div className="min-w-0 space-y-5">
           {scenario && <div className="rounded-xl border border-orange-200 bg-orange-50 px-4 py-3 text-sm text-orange-900"><b>Escenario de prueba:</b> domingo 8 y martes 10 de feb, 8–22h. Dos caídas fuertes: domingo 8 a las 18:32 (−44%) y martes 10 a las 15:25 (−71% durante 76 min). Pregúntale al asistente por ellas.</div>}
 
@@ -186,9 +186,9 @@ function Range({ label, value, min, max, onChange, suffix }: { label: string; va
 function Kpi({ icon, label, value, sub, tone, info }: { icon: React.ReactNode; label: string; value: string; sub: string; tone?: 'ok' | 'bad'; info: string }) {
   const [open, setOpen] = useState(false)
   return (
-    <button onClick={() => setOpen(o => !o)} className={`rounded-2xl border border-black bg-[#FAF5EC] p-4 text-left transition hover:-translate-y-0.5 hover:shadow-[3px_3px_0_#000] ${open ? 'shadow-[3px_3px_0_#000]' : ''}`}>
+    <button onClick={() => setOpen(o => !o)} className={`rounded-2xl border border-black bg-[#FAF5EC] p-3 text-left transition sm:p-4 hover:-translate-y-0.5 hover:shadow-[3px_3px_0_#000] ${open ? 'shadow-[3px_3px_0_#000]' : ''}`}>
       <div className={`flex items-center gap-1.5 text-xs font-medium ${tone === 'bad' ? 'text-red-600' : tone === 'ok' ? 'text-emerald-600' : 'text-slate-500'}`}>{icon}{label}<Info size={12} className="ml-auto text-slate-400" /></div>
-      <div className="mt-1 text-2xl font-bold tabular-nums">{value}</div>
+      <div className="mt-0.5 text-xl font-bold tabular-nums sm:text-2xl">{value}</div>
       <div className="text-xs text-slate-500">{sub}</div>
       {open && <p className="mt-2 border-t border-black/15 pt-2 text-xs leading-relaxed text-slate-700">{info}</p>}
     </button>

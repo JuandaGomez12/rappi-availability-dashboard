@@ -97,22 +97,22 @@ function Md({ text }: { text: string }) {
 export function ChatWidget({ all, inc }: { all: Point[]; inc: Incident[] }) {
   const [open, setOpen] = useState(false)
   const [greet, setGreet] = useState(false)
-  useEffect(() => { const t = setTimeout(() => setGreet(true), 1200); return () => clearTimeout(t) }, [])
+  useEffect(() => { const a = setTimeout(() => setGreet(true), 1200), b = setTimeout(() => setGreet(false), 9000); return () => { clearTimeout(a); clearTimeout(b) } }, [])
   return (
     <>
-      <div className={`fixed inset-0 z-40 bg-black/30 p-2 sm:inset-auto sm:bottom-24 sm:right-5 sm:h-[620px] sm:max-h-[calc(100vh-120px)] sm:w-[400px] sm:bg-transparent sm:p-0 ${open ? 'block' : 'hidden'}`}>
+      <div className={`fixed inset-0 z-40 bg-black/30 p-2 sm:inset-auto sm:bottom-20 sm:right-4 sm:h-[620px] sm:max-h-[calc(100vh-120px)] sm:w-[400px] sm:bg-transparent sm:p-0 ${open ? 'block' : 'hidden'}`}>
         <Chat all={all} inc={inc} onClose={() => setOpen(false)} />
       </div>
       {greet && !open && (
-        <div className="fixed bottom-24 right-5 z-40 w-64 rounded-2xl rounded-br-sm border border-black bg-[#FAF5EC] p-3 text-sm shadow-[3px_3px_0_#000]">
+        <div className="fixed bottom-[4.25rem] right-4 z-40 w-52 rounded-xl rounded-br-sm border border-black bg-[#FAF5EC] p-2.5 text-xs leading-snug shadow-[2px_2px_0_#000]">
           <button onClick={() => setGreet(false)} aria-label="Cerrar saludo" className="absolute right-2 top-2 text-slate-400 hover:text-slate-700"><X size={14} /></button>
-          <p className="pr-4"><b>¡Hola! 👋</b> Aquí ves cuántas tiendas Rappi estuvieron disponibles en la app, sus picos y las caídas críticas.</p>
-          <button onClick={() => setOpen(true)} className="mt-2 font-semibold text-[#FF441F]">Pregúntame lo que quieras de los datos →</button>
+          <p className="pr-4"><b>¡Hola! 👋</b> Aquí ves la disponibilidad de tiendas Rappi: picos y caídas.</p>
+          <button onClick={() => setOpen(true)} className="mt-1.5 font-semibold text-[#FF441F]">Pregúntame lo que quieras →</button>
         </div>
       )}
-      <button onClick={() => { setOpen(o => !o); setGreet(false) }} aria-label="Abrir asistente" className={`fixed bottom-5 right-5 z-50 grid h-16 w-16 place-items-center rounded-full border-2 border-black bg-[#FAF5EC] shadow-[3px_3px_0_#000] transition hover:-translate-y-0.5 ${open ? 'max-sm:hidden' : ''}`}>
-        <BotFace size={44} />
-        {!open && <span className="absolute right-0.5 top-0.5 h-3.5 w-3.5 rounded-full border-2 border-[#FAF5EC] bg-emerald-500" />}
+      <button onClick={() => { setOpen(o => !o); setGreet(false) }} aria-label="Abrir asistente" className={`fixed bottom-4 right-4 z-50 grid h-12 w-12 place-items-center rounded-full border-2 border-black bg-[#FAF5EC] shadow-[2px_2px_0_#000] transition hover:-translate-y-0.5 ${open ? 'max-sm:hidden' : ''}`}>
+        <BotFace size={32} />
+        {!open && <span className="absolute right-0 top-0 h-3 w-3 rounded-full border-2 border-[#FAF5EC] bg-emerald-500" />}
       </button>
     </>
   )

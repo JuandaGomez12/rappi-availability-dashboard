@@ -24,7 +24,7 @@ export function Chat({ all, inc }: { all: Point[]; inc: Incident[] }) {
     w.onmessage = e => {
       const m = e.data
       if (m.type === 'progress') setStatus({ state: 'loading', label: `Descargando ${m.name}`, pct: m.pct })
-      if (m.type === 'ready') setStatus({ state: 'ready', label: `Qwen2.5-0.5B · ${m.device} · ${m.docs} fichas`, pct: 100 })
+      if (m.type === 'ready') setStatus({ state: 'ready', label: `${m.model} · ${m.device} · ${m.docs} fichas`, pct: 100 })
       if (m.type === 'error' && m.id === undefined) setStatus({ state: 'error', label: 'IA no disponible, usando motor local', pct: 0 })
     }
     w.postMessage({ type: 'init', base: import.meta.env.BASE_URL })
@@ -45,7 +45,7 @@ export function Chat({ all, inc }: { all: Point[]; inc: Incident[] }) {
       if (m.type === 'done') { w.onmessage = prev; resolve() }
       if (m.type === 'error') { w.onmessage = prev; reject(new Error(m.error)) }
     }
-    w.postMessage({ type: 'ask', id, q: text, history: history.filter(h => h.content).map(h => ({ role: h.role, content: h.content })) })
+    w.postMessage({ type: 'ask', id, q: text, history: history.filter(h => h.content).map(h => ({ role: h.role, content: h.content })), calc: answerLocal(text, all, inc) })
   })
 
   const send = async (text: string) => {

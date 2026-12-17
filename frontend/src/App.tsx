@@ -126,22 +126,7 @@ export default function App() {
             </Card>
           </div>
 
-          <Card title="Mapa de calor: día × hora" hint="% vs promedio de esa hora">
-            <div className="overflow-x-auto">
-              <table className="w-full border-separate border-spacing-0.5 text-[10px]">
-                <thead><tr><th />{heat.hours.map(h => <th key={h} className="font-normal text-slate-400">{h}</th>)}</tr></thead>
-                <tbody>{heat.rows.map(r => (
-                  <tr key={r.day} className={sel.has(r.day) ? '' : 'opacity-30'}>
-                    <td className="whitespace-nowrap pr-2 text-right text-slate-500">{dayLabel(r.day)}</td>
-                    {r.cells.map((c, j) => <td key={j} title={c ? `${dayLabel(r.day)} ${heat.hours[j]}h: ${fmt(c.avg)} tiendas (${c.dev >= 0 ? '+' : ''}${c.dev.toFixed(1)}%)` : 'sin datos'} className={`h-6 min-w-6 rounded ${heatColor(c?.dev)}`} />)}
-                  </tr>))}
-                </tbody>
-              </table>
-              <div className="mt-2 flex flex-wrap gap-3 text-[11px] text-slate-500">
-                {[['bg-red-500', 'Crítico ≤ −25%'], ['bg-orange-400', 'Bajo −10 a −25%'], ['bg-emerald-200', 'Normal'], ['bg-emerald-500', 'Alto ≥ +10%'], ['bg-slate-100', 'Sin datos']].map(([c, l]) => <span key={l} className="flex items-center gap-1"><i className={`h-3 w-3 rounded ${c}`} />{l}</span>)}
-              </div>
-            </div>
-          </Card>
+          <HeatMap heat={heat} sel={sel} inc={incAll} />
 
           <Card title={`Incidentes detectados (${inc.length})`} hint={`Caída > ${th}% vs mediana de los 15 min previos, 9–21h`}>
             {inc.length === 0 ? <p className="py-6 text-center text-sm text-slate-400">Sin incidentes con este umbral 🎉</p> : (
@@ -198,9 +183,68 @@ function Card({ title, hint, children }: { title: string; hint?: string; childre
 }
 
 function heatColor(dev?: number) {
-  if (dev === undefined) return 'bg-slate-100'
+  if (dev === undefined) return 'bg-slate-200'
   if (dev <= -25) return 'bg-red-500'
   if (dev <= -10) return 'bg-orange-400'
   if (dev >= 10) return 'bg-emerald-500'
   return 'bg-emerald-200'
+}
+
+const LEGEND = [
+  { key: 'crit', cls: 'bg-red-500', label: 'Crítico ≤ −25%', what: 'En esa hora hubo al menos 25% menos tiendas visibles que lo normal para esa misma hora.', impact: 'Impacto alto: muchos usuarios abren la app y no encuentran sus tiendas; se pierden pedidos y los aliados dejan de vender. Requiere revisión inmediata.' },
+  { key: 'low', cls: 'bg-orange-400', label: 'Bajo −10 a −25%', what: 'La oferta estuvo entre 10% y 25% por debajo de lo normal para esa hora.', impact: 'Impacto medio: menos opciones y tiempos de entrega más largos. Conviene vigilar si se repite o si empeora.' },
+  { key: 'norm', cls: 'bg-emerald-200', label: 'Normal', what: 'Las tiendas visibles estuvieron dentro de ±10% de lo normal para esa hora.', impact: 'Sin impacto: la operación se comportó como se espera.' },
+  { key: 'high', cls: 'bg-emerald-500', label: 'Alto ≥ +10%', what: 'Hubo al menos 10% más tiendas visibles que lo normal para esa hora.', impact: 'Impacto positivo: más oferta para los usuarios. Sirve de referencia de un buen día.' },
+  { key: 'none', cls: 'bg-slate-200', label: 'Sin datos', what: 'No hay mediciones en esa hora (la plataforma cierra de ~00:06 a 06:11 o el día no estaba completo).', impact: 'No se puede evaluar; no indica una falla.' },
+]
+const legendOf = (dev?: number) => LEGEND[dev === undefined ? 4 : dev <= -25 ? 0 : dev <= -10 ? 1 : dev >= 10 ? 3 : 2]
+
+function HeatMap({ heat, sel, inc }: { heat: ReturnType<typeof heatmap>; sel: Set<string>; inc: ReturnType<typeof detectIncidents> }) {
+  const [cell, setCell] = useState<{ day: string; j: number } | null>(null)
+  const [leg, setLeg] = useState<string | null>(null)
+  const c = cell ? heat.rows.find(r => r.day === cell.day)!.cells[cell.j] : null
+  const hour = cell ? heat.hours[cell.j] : 0
+  const L = cell ? legendOf(c?.dev) : LEGEND.find(l => l.key === leg)
+  const cellInc = cell ? inc.filter(i => i.day === cell.day && Number(i.start.slice(11, 13)) <= hour && Number(i.end.slice(11, 13)) >= hour) : []
+  return (
+    <Card title="Mapa de calor: día × hora" hint="Toca un cuadro o un color de la leyenda">
+      <div className="overflow-x-auto">
+        <table className="w-full border-separate border-spacing-0.5 text-[10px]">
+          <thead><tr><th />{heat.hours.map(h => <th key={h} className="font-normal text-slate-400">{h}</th>)}</tr></thead>
+          <tbody>{heat.rows.map(r => (
+            <tr key={r.day} className={sel.has(r.day) ? '' : 'opacity-30'}>
+              <td className="whitespace-nowrap pr-2 text-right text-slate-500">{dayLabel(r.day)}</td>
+              {r.cells.map((x, j) => (
+                <td key={j} onClick={() => { setLeg(null); setCell(cell?.day === r.day && cell.j === j ? null : { day: r.day, j }) }}
+                  className={`h-6 min-w-6 cursor-pointer rounded ${heatColor(x?.dev)} ${cell?.day === r.day && cell.j === j ? 'outline-2 outline-black' : 'hover:outline hover:outline-1 hover:outline-black'}`} />
+              ))}
+            </tr>))}
+          </tbody>
+        </table>
+      </div>
+      <div className="mt-2 flex flex-wrap gap-2 text-[11px] text-slate-600">
+        {LEGEND.map(l => (
+          <button key={l.key} onClick={() => { setCell(null); setLeg(leg === l.key ? null : l.key) }} className={`flex items-center gap-1 rounded-full border px-2 py-0.5 ${leg === l.key ? 'border-black bg-[#EFE6D6]' : 'border-transparent hover:border-black/30'}`}>
+            <i className={`h-3 w-3 rounded ${l.cls}`} />{l.label}
+          </button>
+        ))}
+      </div>
+      {L && (
+        <div className="mt-3 rounded-xl border border-black bg-[#F1E8D8] p-3 text-sm">
+          <div className="flex items-center gap-2 font-semibold"><i className={`h-3.5 w-3.5 rounded ${L.cls}`} />
+            {cell ? <span>{dayName(cell.day)[0].toUpperCase() + dayName(cell.day).slice(1)} {Number(cell.day.slice(8))} feb · {hour}:00–{hour}:59 — {L.label.split(' ')[0]}</span> : L.label}
+          </div>
+          {cell && c && (
+            <ul className="mt-2 space-y-0.5 text-slate-700">
+              <li>• Tiendas visibles en promedio: <b>{fmt(c.avg)}</b></li>
+              <li>• Lo normal a esa hora: <b>{fmt(c.avg / (1 + c.dev / 100))}</b> ({c.dev >= 0 ? '+' : ''}{c.dev.toFixed(1)}%)</li>
+              {cellInc.length > 0 && cellInc.map(i => <li key={i.start} className="text-red-700">• Incidente {hhmm(i.start)}–{hhmm(i.end)}: caída de {i.dropPct.toFixed(1)}% ({fmt(i.lost)} tiendas fuera de la app)</li>)}
+            </ul>
+          )}
+          <p className="mt-2 text-slate-700"><b>Qué significa:</b> {L.what}</p>
+          <p className="mt-1 text-slate-700"><b>Impacto:</b> {L.impact}</p>
+        </div>
+      )}
+    </Card>
+  )
 }

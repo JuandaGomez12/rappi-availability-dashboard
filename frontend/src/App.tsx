@@ -171,17 +171,19 @@ export default function App() {
                   <li key={i.start} className="rounded-xl border border-black/15 bg-[#F1E8D8] p-3 text-sm">
                     <div className="flex items-center justify-between"><b><span className="capitalize">{dayName(i.day)}</span> {Number(i.day.slice(8))} feb</b><span className={`rounded-md px-2 py-0.5 text-xs font-semibold ${i.dropPct > 40 ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'}`}>−{i.dropPct.toFixed(1)}%</span></div>
                     <div className="mt-1 text-xs text-slate-600">{hhmm(i.start)}–{hhmm(i.end)} · {i.minutes} min · de {fmt(i.baseline)} a {fmt(i.minV)} tiendas</div>
+                    {(() => { const m = impactOf(i); return <p className="mt-2 border-t border-black/10 pt-2 text-xs leading-relaxed text-slate-700"><span className={`mr-1 rounded px-1.5 py-0.5 font-semibold ${m.tone}`}>Impacto {m.level.toLowerCase()}</span>{m.text}</p> })()}
                   </li>))}
               </ul>
-              <div className="hidden max-h-72 overflow-auto sm:block">
-                <table className="w-full text-sm">
-                  <thead className="sticky top-0 bg-[#FAF5EC] text-left text-xs uppercase text-slate-400"><tr><th className="py-2">Día</th><th>Ventana</th><th>Duración</th><th className="text-right">Antes</th><th className="text-right">Mínimo</th><th className="text-right">Caída</th></tr></thead>
+              <div className="hidden max-h-96 overflow-auto sm:block">
+                <table className="w-full text-sm [&_td]:whitespace-nowrap [&_td]:pr-4 [&_th]:whitespace-nowrap [&_th]:pr-4">
+                  <thead className="sticky top-0 bg-[#FAF5EC] text-left text-xs uppercase text-slate-400"><tr><th className="py-2">Día</th><th>Ventana</th><th>Duración</th><th className="text-right">Antes</th><th className="text-right">Mínimo</th><th className="text-right">Caída</th><th className="pl-4">Impacto</th></tr></thead>
                   <tbody>
                     {[...inc].sort((a, b) => b.dropPct - a.dropPct).map(i => (
                       <tr key={i.start} className="border-t border-black/10">
                         <td className="py-2 capitalize">{dayName(i.day)} {Number(i.day.slice(8))}</td><td>{hhmm(i.start)}–{hhmm(i.end)}</td><td>{i.minutes} min</td>
                         <td className="text-right tabular-nums">{fmt(i.baseline)}</td><td className="text-right tabular-nums">{fmt(i.minV)}</td>
                         <td className="text-right"><span className={`rounded-md px-2 py-0.5 text-xs font-semibold ${i.dropPct > 40 ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'}`}>−{i.dropPct.toFixed(1)}%</span></td>
+                        {(() => { const m = impactOf(i); return <td className="min-w-[320px] py-2 pl-4 text-xs leading-relaxed text-slate-600 !whitespace-normal"><span className={`mr-1 rounded px-1.5 py-0.5 font-semibold ${m.tone}`}>{m.level}</span>{m.text}</td> })()}
                       </tr>))}
                   </tbody>
                 </table>
@@ -232,6 +234,19 @@ function heatColor(dev?: number) {
   if (dev <= -10) return 'bg-orange-400'
   if (dev >= 10) return 'bg-emerald-500'
   return 'bg-emerald-200'
+}
+
+function impactOf(i: ReturnType<typeof detectIncidents>[number]) {
+  const h = Number(i.start.slice(11, 13))
+  const franja = h >= 11 && h <= 14 ? 'en hora de almuerzo' : h >= 18 && h <= 21 ? 'en hora de cena' : h >= 15 && h <= 17 ? 'en plena tarde' : 'fuera de las horas pico'
+  const peak = (h >= 11 && h <= 14) || (h >= 18 && h <= 21)
+  const level = i.dropPct >= 50 || (i.dropPct >= 30 && i.minutes >= 30) ? 'Alto' : i.dropPct >= 30 || peak ? 'Medio' : 'Bajo'
+  const tone = level === 'Alto' ? 'bg-red-100 text-red-700' : level === 'Medio' ? 'bg-amber-100 text-amber-700' : 'bg-slate-200 text-slate-700'
+  const text = `Hasta ${fmt(i.lost)} tiendas dejaron de verse durante ${i.minutes} min ${franja}. ` +
+    (level === 'Alto' ? 'Muchos usuarios encuentran la app casi vacía: pedidos perdidos, aliados sin vender y más quejas. Requiere revisión de causa y aviso a aliados.'
+      : level === 'Medio' ? 'Menos opciones para los usuarios y algunos pedidos perdidos. Conviene revisar si se repite a la misma hora.'
+      : 'Efecto limitado y corto. Basta con vigilar que no se repita.')
+  return { level, tone, text }
 }
 
 const LEGEND = [

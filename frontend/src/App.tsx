@@ -11,6 +11,8 @@ export default function App() {
   const [h1, setH1] = useState(23)
   const [th, setTh] = useState(15)
   const [pie, setPie] = useState<number | null>(null)
+  const [mob, setMob] = useState(() => window.innerWidth < 640)
+  useEffect(() => { const f = () => setMob(window.innerWidth < 640); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f) }, [])
   const [scenario, setScenario] = useState(false)
   const [hourType, setHourType] = useState<'bar' | 'area'>('bar')
   const [dayType, setDayType] = useState<'bar' | 'line'>('bar')
@@ -39,25 +41,25 @@ export default function App() {
   const loadScenario = () => { setSel(new Set(['2026-02-08', '2026-02-10'])); setH0(8); setH1(22); setTh(15); setScenario(true) }
   const reset = () => { setSel(new Set(allDays)); setH0(6); setH1(23); setTh(15); setScenario(false) }
 
-  if (!all.length) return <div className="grid h-screen place-items-center text-slate-500">Cargando datos…</div>
+  if (!all.length) return <div className="grid h-screen place-items-center bg-[#EFE6D6] text-slate-500">Cargando datos…</div>
 
   return (
     <div className="min-h-screen bg-[#EFE6D6] text-slate-800">
       <header className="sticky top-0 z-20 border-b border-black bg-[#EFE6D6]/90 backdrop-blur">
-        <div className="mx-auto flex max-w-[1500px] items-center gap-3 px-4 py-3 sm:px-6">
+        <div className="mx-auto flex max-w-[1500px] items-center gap-2 px-3 py-2.5 sm:gap-3 sm:px-6 sm:py-3">
           <div className="grid h-9 w-9 place-items-center rounded-xl bg-[#FF441F] text-white"><Store size={20} /></div>
-          <div>
-            <h1 className="text-lg font-bold leading-tight">Store Availability <span className="text-[#FF441F]">AI</span></h1>
+          <div className="min-w-0">
+            <h1 className="truncate text-base font-bold leading-tight sm:text-lg">Store Availability <span className="text-[#FF441F]">AI</span></h1>
             <p className="hidden text-xs text-slate-500 sm:block">Tiendas visibles en la app · 1–11 feb 2026 · {fmt(all.length)} minutos</p>
           </div>
-          <div className="ml-auto flex gap-2">
+          <div className="ml-auto flex shrink-0 gap-2">
             <button onClick={reset} className="flex items-center gap-1.5 rounded-lg border border-black bg-[#FAF5EC] px-3 py-2 text-sm hover:bg-[#F3EBDD]"><RotateCcw size={15} /><span className="hidden sm:inline">Ver todo</span></button>
             <button onClick={loadScenario} className="flex items-center gap-1.5 rounded-lg bg-[#FF441F] px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#e63a17]"><FlaskConical size={15} /><span className="hidden sm:inline">Cargar escenario de prueba</span><span className="sm:hidden">Demo</span></button>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto grid max-w-[1500px] grid-cols-1 gap-5 pb-20 pl-3 pr-[4.75rem] pt-4 sm:pl-6 sm:pr-28 sm:pt-5">
+      <main className="mx-auto grid max-w-[1500px] grid-cols-1 gap-5 pb-24 px-3 pt-4 sm:pl-6 sm:pr-28 sm:pt-5">
         <div className="min-w-0 space-y-5">
           {scenario && <div className="rounded-xl border border-orange-200 bg-orange-50 px-4 py-3 text-sm text-orange-900"><b>Escenario de prueba:</b> domingo 8 y martes 10 de feb, 8–22h. Dos caídas fuertes: domingo 8 a las 18:32 (−44%) y martes 10 a las 15:25 (−71% durante 76 min). Pregúntale al asistente por ellas.</div>}
 
@@ -102,18 +104,18 @@ export default function App() {
               <Kpi info="Promedio de tiendas visibles en el rango de días y horas elegido. Es la línea base para comparar días y detectar si la oferta se está deteriorando." icon={<Activity size={16} />} label="Promedio" value={fmtM(k.avg)} sub={`${sel.size} días · ${h0}–${h1}h`} />
               <Kpi info="El punto más bajo durante el horario operativo (9–21h). Un mínimo muy bajo fuera de la apertura de la mañana suele delatar una caída de la plataforma." icon={<TrendingDown size={16} />} label="Mínimo (9–21h)" value={fmtM(k.low.v)} sub={`${dayLabel(k.low.day)} · ${hhmm(k.low.t)}`} />
               <Kpi info="Caídas súbitas: momentos en que las tiendas visibles bajan más que el umbral frente a los 15 minutos previos. Cada incidente son pedidos perdidos y usuarios que ven la app vacía." icon={<AlertTriangle size={16} />} label="Incidentes" value={String(k.incidents)} sub={`${k.incMin} min · peor −${k.worst ? k.worst.dropPct.toFixed(0) : 0}%`} tone={k.incidents ? 'bad' : 'ok'} />
-              <Kpi info="Porcentaje del horario operativo sin caídas. Es el indicador de confiabilidad: por debajo de 99% el problema ya es visible para los usuarios y para los aliados." icon={<Clock size={16} />} label="Tiempo sin incidente" value={`${k.uptime.toFixed(2)}%`} sub="del horario 9–21h" tone={k.uptime < 99 ? 'bad' : 'ok'} />
+              <Kpi info="Porcentaje del horario operativo sin caídas. Es el indicador de confiabilidad: por debajo de 99% el problema ya es visible para los usuarios y para los aliados." icon={<Clock size={16} />} label="Tiempo sin incidente" wide value={`${k.uptime.toFixed(2)}%`} sub="del horario 9–21h" tone={k.uptime < 99 ? 'bad' : 'ok'} />
             </section>
           )}
 
           {/* Serie temporal */}
           <Card title="Tiendas visibles en el tiempo" hint="Bandas rojas = incidentes detectados">
-            <ResponsiveContainer width="100%" height={300}>
+            <ResponsiveContainer width="100%" height={mob ? 210 : 300}>
               <AreaChart data={chart} margin={{ left: 0, right: 8, top: 8 }}>
                 <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#FF441F" stopOpacity={0.35} /><stop offset="100%" stopColor="#FF441F" stopOpacity={0.02} /></linearGradient></defs>
                 <CartesianGrid stroke="#eef0f3" vertical={false} />
                 <XAxis dataKey="i" type="number" domain={['dataMin', 'dataMax']} tickFormatter={i => { const t = chart[i]?.t ?? ''; return sel.size > 2 ? dayLabel(t.slice(0, 10)) : `${dayLabel(t.slice(0, 10))} ${hhmm(t)}` }} tick={{ fontSize: 11, fill: '#94a3b8' }} minTickGap={50} />
-                <YAxis tickFormatter={fmtM} tick={{ fontSize: 11, fill: '#94a3b8' }} width={56} />
+                <YAxis tickFormatter={mob ? (v: number) => `${(v / 1e6).toFixed(v % 1e6 ? 1 : 0)}M` : fmtM} tick={{ fontSize: 11, fill: '#94a3b8' }} width={mob ? 40 : 56} />
                 <Tooltip labelFormatter={(_, p) => p?.[0]?.payload?.label} formatter={v => [fmt(Number(v)), 'Tiendas']} />
                 {inc.map(i => <ReferenceArea key={i.start} x1={Math.max(0, idx(i.start) - 1)} x2={idx(i.end) + 1} fill="#ef4444" fillOpacity={0.2} />)}
                 <Area type="monotone" dataKey="v" stroke="#FF441F" strokeWidth={1.5} fill="url(#g)" isAnimationActive={false} />
@@ -123,23 +125,23 @@ export default function App() {
 
           <div className="grid gap-5 lg:grid-cols-2 xl:grid-cols-3">
             <Card title="Patrón promedio por hora" action={<Toggle value={hourType} options={[['bar', 'Barras'], ['area', 'Área']]} onChange={setHourType} />}>
-              <ResponsiveContainer width="100%" height={230}>
+              <ResponsiveContainer width="100%" height={mob ? 190 : 230}>
                 {hourType === 'bar'
-                  ? <BarChart data={hourly}><CartesianGrid stroke="#e7dcc8" vertical={false} /><XAxis dataKey="hour" tick={{ fontSize: 10, fill: '#64748b' }} /><YAxis tickFormatter={fmtM} tick={{ fontSize: 11, fill: '#64748b' }} width={56} /><Tooltip formatter={v => [fmt(Number(v)), 'Promedio']} /><Bar dataKey="avg" fill="#FF441F" stroke="#000" strokeWidth={0.6} radius={[4, 4, 0, 0]} /></BarChart>
-                  : <AreaChart data={hourly}><CartesianGrid stroke="#e7dcc8" vertical={false} /><XAxis dataKey="hour" tick={{ fontSize: 10, fill: '#64748b' }} /><YAxis tickFormatter={fmtM} tick={{ fontSize: 11, fill: '#64748b' }} width={56} /><Tooltip formatter={v => [fmt(Number(v)), 'Promedio']} /><Area type="monotone" dataKey="avg" stroke="#FF441F" strokeWidth={2} fill="#FF441F" fillOpacity={0.25} /></AreaChart>}
+                  ? <BarChart data={hourly}><CartesianGrid stroke="#e7dcc8" vertical={false} /><XAxis dataKey="hour" tick={{ fontSize: 10, fill: '#64748b' }} /><YAxis tickFormatter={mob ? (v: number) => `${(v / 1e6).toFixed(v % 1e6 ? 1 : 0)}M` : fmtM} tick={{ fontSize: 11, fill: '#64748b' }} width={mob ? 40 : 56} /><Tooltip formatter={v => [fmt(Number(v)), 'Promedio']} /><Bar dataKey="avg" fill="#FF441F" stroke="#000" strokeWidth={0.6} radius={[4, 4, 0, 0]} /></BarChart>
+                  : <AreaChart data={hourly}><CartesianGrid stroke="#e7dcc8" vertical={false} /><XAxis dataKey="hour" tick={{ fontSize: 10, fill: '#64748b' }} /><YAxis tickFormatter={mob ? (v: number) => `${(v / 1e6).toFixed(v % 1e6 ? 1 : 0)}M` : fmtM} tick={{ fontSize: 11, fill: '#64748b' }} width={mob ? 40 : 56} /><Tooltip formatter={v => [fmt(Number(v)), 'Promedio']} /><Area type="monotone" dataKey="avg" stroke="#FF441F" strokeWidth={2} fill="#FF441F" fillOpacity={0.25} /></AreaChart>}
               </ResponsiveContainer>
             </Card>
             <Card title="Pico por día" action={<Toggle value={dayType} options={[['bar', 'Barras'], ['line', 'Línea']]} onChange={setDayType} />}>
-              <ResponsiveContainer width="100%" height={230}>
+              <ResponsiveContainer width="100%" height={mob ? 190 : 230}>
                 {dayType === 'bar'
-                  ? <BarChart data={daily}><CartesianGrid stroke="#e7dcc8" vertical={false} /><XAxis dataKey="label" tick={{ fontSize: 10, fill: '#64748b' }} /><YAxis tickFormatter={fmtM} tick={{ fontSize: 11, fill: '#64748b' }} width={56} /><Tooltip formatter={v => [fmt(Number(v)), 'Pico']} /><Bar dataKey="peak" radius={[4, 4, 0, 0]} stroke="#000" strokeWidth={0.6}>{daily.map(d => <Cell key={d.day} fill={d.incidents ? '#ef4444' : '#1e293b'} />)}</Bar></BarChart>
-                  : <LineChart data={daily}><CartesianGrid stroke="#e7dcc8" vertical={false} /><XAxis dataKey="label" tick={{ fontSize: 10, fill: '#64748b' }} /><YAxis tickFormatter={fmtM} tick={{ fontSize: 11, fill: '#64748b' }} width={56} domain={['auto', 'auto']} /><Tooltip formatter={v => [fmt(Number(v)), 'Pico']} /><Line type="monotone" dataKey="peak" stroke="#1e293b" strokeWidth={2} dot={(p: { cx?: number; cy?: number; payload?: { incidents: number; day: string } }) => <circle key={p.payload?.day} cx={p.cx} cy={p.cy} r={5} fill={p.payload?.incidents ? '#ef4444' : '#1e293b'} stroke="#000" />} /></LineChart>}
+                  ? <BarChart data={daily}><CartesianGrid stroke="#e7dcc8" vertical={false} /><XAxis dataKey="label" tick={{ fontSize: 10, fill: '#64748b' }} /><YAxis tickFormatter={mob ? (v: number) => `${(v / 1e6).toFixed(v % 1e6 ? 1 : 0)}M` : fmtM} tick={{ fontSize: 11, fill: '#64748b' }} width={mob ? 40 : 56} /><Tooltip formatter={v => [fmt(Number(v)), 'Pico']} /><Bar dataKey="peak" radius={[4, 4, 0, 0]} stroke="#000" strokeWidth={0.6}>{daily.map(d => <Cell key={d.day} fill={d.incidents ? '#ef4444' : '#1e293b'} />)}</Bar></BarChart>
+                  : <LineChart data={daily}><CartesianGrid stroke="#e7dcc8" vertical={false} /><XAxis dataKey="label" tick={{ fontSize: 10, fill: '#64748b' }} /><YAxis tickFormatter={mob ? (v: number) => `${(v / 1e6).toFixed(v % 1e6 ? 1 : 0)}M` : fmtM} tick={{ fontSize: 11, fill: '#64748b' }} width={mob ? 40 : 56} domain={['auto', 'auto']} /><Tooltip formatter={v => [fmt(Number(v)), 'Pico']} /><Line type="monotone" dataKey="peak" stroke="#1e293b" strokeWidth={2} dot={(p: { cx?: number; cy?: number; payload?: { incidents: number; day: string } }) => <circle key={p.payload?.day} cx={p.cx} cy={p.cy} r={5} fill={p.payload?.incidents ? '#ef4444' : '#1e293b'} stroke="#000" />} /></LineChart>}
               </ResponsiveContainer>
               <p className="mt-1 text-[11px] text-slate-500"><i className="mr-1 inline-block h-2.5 w-2.5 rounded-sm bg-red-500 align-middle" />Días con al menos un incidente</p>
             </Card>
             <Card title="¿Cómo estuvieron las horas?" hint="Horas 7–23h por estado">
               <div className="flex items-center gap-3" onMouseLeave={() => setPie(null)}>
-                <ResponsiveContainer width="55%" height={210} className="[&_*]:outline-none">
+                <ResponsiveContainer width="55%" height={mob ? 170 : 210} className="[&_*]:outline-none">
                   <PieChart>
                     <Pie data={states} dataKey="n" innerRadius="52%" outerRadius="97%" stroke="none" isAnimationActive={false} style={{ pointerEvents: 'none' }}>{states.map((x, i) => <Cell key={x.label} fill={pie === i ? x.color : 'transparent'} stroke={pie === i ? '#000' : 'none'} />)}</Pie>
                     <Pie data={states} dataKey="n" nameKey="label" innerRadius="55%" outerRadius="90%" stroke="#000" strokeWidth={1} onMouseEnter={(_, i) => setPie(i)} onClick={(_, i) => setPie(p => (p === i ? null : i))}>{states.map((x, i) => <Cell key={x.label} fill={x.color} className="cursor-pointer outline-none" opacity={pie === null || pie === i ? 1 : 0.45} />)}</Pie>
@@ -163,7 +165,15 @@ export default function App() {
 
           <Card title={`Incidentes detectados (${inc.length})`} hint={`Caída > ${th}% vs mediana de los 15 min previos, 9–21h`}>
             {inc.length === 0 ? <p className="py-6 text-center text-sm text-slate-400">Sin incidentes con este umbral 🎉</p> : (
-              <div className="max-h-72 overflow-auto">
+              <>
+              <ul className="space-y-2 sm:hidden">
+                {[...inc].sort((a, b) => b.dropPct - a.dropPct).map(i => (
+                  <li key={i.start} className="rounded-xl border border-black/15 bg-[#F1E8D8] p-3 text-sm">
+                    <div className="flex items-center justify-between"><b><span className="capitalize">{dayName(i.day)}</span> {Number(i.day.slice(8))} feb</b><span className={`rounded-md px-2 py-0.5 text-xs font-semibold ${i.dropPct > 40 ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'}`}>−{i.dropPct.toFixed(1)}%</span></div>
+                    <div className="mt-1 text-xs text-slate-600">{hhmm(i.start)}–{hhmm(i.end)} · {i.minutes} min · de {fmt(i.baseline)} a {fmt(i.minV)} tiendas</div>
+                  </li>))}
+              </ul>
+              <div className="hidden max-h-72 overflow-auto sm:block">
                 <table className="w-full text-sm">
                   <thead className="sticky top-0 bg-[#FAF5EC] text-left text-xs uppercase text-slate-400"><tr><th className="py-2">Día</th><th>Ventana</th><th>Duración</th><th className="text-right">Antes</th><th className="text-right">Mínimo</th><th className="text-right">Caída</th></tr></thead>
                   <tbody>
@@ -175,7 +185,8 @@ export default function App() {
                       </tr>))}
                   </tbody>
                 </table>
-              </div>)}
+              </div>
+              </>)}
           </Card>
         </div>
 
@@ -194,10 +205,10 @@ function Range({ label, value, min, max, onChange, suffix }: { label: string; va
   )
 }
 
-function Kpi({ icon, label, value, sub, tone, info }: { icon: React.ReactNode; label: string; value: string; sub: string; tone?: 'ok' | 'bad'; info: string }) {
+function Kpi({ icon, label, value, sub, tone, info, wide }: { icon: React.ReactNode; label: string; value: string; sub: string; tone?: 'ok' | 'bad'; info: string; wide?: boolean }) {
   const [open, setOpen] = useState(false)
   return (
-    <button onClick={() => setOpen(o => !o)} className={`rounded-2xl border border-black bg-[#FAF5EC] p-3 text-left transition sm:p-4 hover:-translate-y-0.5 hover:shadow-[3px_3px_0_#000] ${open ? 'shadow-[3px_3px_0_#000]' : ''}`}>
+    <button onClick={() => setOpen(o => !o)} className={`${wide ? 'col-span-2 xl:col-span-1 ' : ''}rounded-2xl border border-black bg-[#FAF5EC] p-3 text-left transition sm:p-4 hover:-translate-y-0.5 hover:shadow-[3px_3px_0_#000] ${open ? 'shadow-[3px_3px_0_#000]' : ''}`}>
       <div className={`flex items-center gap-1.5 text-xs font-medium ${tone === 'bad' ? 'text-red-600' : tone === 'ok' ? 'text-emerald-600' : 'text-slate-500'}`}>{icon}{label}<Info size={12} className="ml-auto text-slate-400" /></div>
       <div className="mt-0.5 text-xl font-bold tabular-nums sm:text-2xl">{value}</div>
       <div className="text-xs text-slate-500">{sub}</div>
@@ -208,8 +219,8 @@ function Kpi({ icon, label, value, sub, tone, info }: { icon: React.ReactNode; l
 
 function Card({ title, hint, action, children }: { title: string; hint?: string; action?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <section className="rounded-2xl border border-black bg-[#FAF5EC] p-4">
-      <div className="mb-3 flex items-center justify-between gap-2"><h2 className="font-semibold">{title}</h2>{action ?? (hint && <span className="text-xs text-slate-500">{hint}</span>)}</div>
+    <section className="rounded-2xl border border-black bg-[#FAF5EC] p-3 sm:p-4">
+      <div className={`mb-3 flex justify-between gap-x-2 gap-y-0.5 ${action ? 'items-center' : 'flex-col sm:flex-row sm:items-center'}`}><h2 className="font-semibold leading-snug">{title}</h2>{action ?? (hint && <span className="text-xs text-slate-500">{hint}</span>)}</div>
       {children}
     </section>
   )
@@ -245,14 +256,14 @@ function HeatMap({ heat, sel, h0, h1, inc }: { heat: ReturnType<typeof heatmap>;
   return (
     <Card title="Mapa de calor: día × hora" hint="Toca un cuadro o un color de la leyenda">
       <div className="overflow-x-auto">
-        <table className="w-full border-separate border-spacing-0.5 text-[10px]">
-          <thead><tr><th />{cols.map(([h]) => <th key={h} className="font-normal text-slate-400">{h}</th>)}</tr></thead>
+        <table className="w-full table-fixed border-separate border-spacing-0.5 text-[10px]">
+          <thead><tr><th className="w-11 sm:w-16" />{cols.map(([h]) => <th key={h} className="font-normal text-slate-400">{h}</th>)}</tr></thead>
           <tbody>{rows.map(r => (
             <tr key={r.day}>
-              <td className="w-px whitespace-nowrap pr-2 text-left text-slate-500">{dayLabel(r.day)}</td>
+              <td className="w-px whitespace-nowrap pr-1.5 text-left text-slate-500 sm:pr-2">{dayLabel(r.day).replace(/ feb$/, '')}</td>
               {cols.map(([, j]) => [r.cells[j], j] as const).map(([x, j]) => (
                 <td key={j} onClick={() => { setLeg(null); setCell(cell?.day === r.day && cell.j === j ? null : { day: r.day, j }) }}
-                  className={`h-6 min-w-6 cursor-pointer rounded ${heatColor(x?.dev)} ${cell?.day === r.day && cell.j === j ? 'outline-2 outline-black' : 'hover:outline hover:outline-1 hover:outline-black'}`} />
+                  className={`h-5 cursor-pointer rounded sm:h-6 sm:min-w-6 ${heatColor(x?.dev)} ${cell?.day === r.day && cell.j === j ? 'outline-2 outline-black' : 'hover:outline hover:outline-1 hover:outline-black'}`} />
               ))}
             </tr>))}
           </tbody>

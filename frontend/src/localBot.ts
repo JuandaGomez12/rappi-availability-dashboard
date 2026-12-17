@@ -9,9 +9,10 @@ function pickDays(q: string, all: string[]) {
   const n = norm(q)
   const out = new Set<string>()
   for (const m of n.matchAll(/\b(\d{1,2})\s*(de\s*)?feb/g)) out.add(`2026-02-${m[1].padStart(2, '0')}`)
+  for (const m of n.matchAll(/\b(?:domingo|lunes|martes|miercoles|jueves|viernes|sabado)\s+(\d{1,2})\b/g)) out.add(`2026-02-${m[1].padStart(2, '0')}`)
   for (const m of n.matchAll(/2026-02-(\d{2})/g)) out.add(`2026-02-${m[1]}`)
-  all.forEach(d => { if (n.includes(norm(dayName(d)))) out.add(d) })
-  DOW.forEach(w => { if (n.includes(w)) all.filter(d => norm(dayName(d)) === w).forEach(d => out.add(d)) })
+  // Solo nombre de día ("el martes") -> todos los martes
+  if (!out.size) DOW.forEach(w => { if (n.includes(w)) all.filter(d => norm(dayName(d)) === w).forEach(d => out.add(d)) })
   return [...out].filter(d => all.includes(d))
 }
 
@@ -22,7 +23,14 @@ export function answerLocal(q: string, all: Point[], inc: Incident[]): string {
   const scope = sel.length ? ds.filter(d => sel.includes(d.day)) : ds
   const pts = sel.length ? all.filter(p => sel.includes(p.day)) : all
   const scopeTxt = sel.length ? `el ${sel.map(d => `${dayName(d)} ${Number(d.slice(8))}`).join(', ')}` : 'todo el periodo (1–11 feb)'
-  const hourM = n.match(/(?:a las|las)\s*(\d{1,2})/)
+  const hourM = n.match(/(?:a las|las|hora)\s*(\d{1,2})\b/)
+  const avgOf = (ds2: typeof ds) => ds2.reduce((s, d) => s + d.avg, 0) / (ds2.length || 1)
+
+  if (/fin de semana|finde|entre semana|laboral/.test(n)) {
+    const we = ds.filter(d => ['sábado', 'domingo'].includes(dayName(d.day))), wd = ds.filter(d => !we.includes(d))
+    const a = avgOf(we), b = avgOf(wd)
+    return `Promedio de tiendas visibles (9–21h): **fin de semana ${fmt(a)}** vs **entre semana ${fmt(b)}** (${a < b ? '−' : '+'}${Math.abs((a / b - 1) * 100).toFixed(1)}% el fin de semana). Pico promedio: ${fmt(we.reduce((s, d) => s + d.peak, 0) / we.length)} vs ${fmt(wd.reduce((s, d) => s + d.peak, 0) / wd.length)}.`
+  }
 
   if (/incidente|caida|caido|problema|anomal|falla|outage/.test(n)) {
     const ii = sel.length ? inc.filter(i => sel.includes(i.day)) : inc

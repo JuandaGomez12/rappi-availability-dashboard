@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ReferenceArea, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { Activity, AlertTriangle, Clock, FlaskConical, Store, TrendingDown, TrendingUp, RotateCcw, Siren } from 'lucide-react'
+import { Activity, AlertTriangle, Clock, FlaskConical, Store, TrendingDown, TrendingUp, RotateCcw, Siren, MessageCircle } from 'lucide-react'
 import { type Point, loadData, days as getDays, filterPts, detectIncidents, kpis, dailySummary, hourlyProfile, downsample, heatmap, dayLabel, dayName, fmt, fmtM, hhmm } from './analytics'
 import { Chat } from './Chat'
 
@@ -35,20 +35,20 @@ export default function App() {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800">
       <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/90 backdrop-blur">
-        <div className="mx-auto flex max-w-[1500px] items-center gap-3 px-6 py-3">
+        <div className="mx-auto flex max-w-[1500px] items-center gap-3 px-4 py-3 sm:px-6">
           <div className="grid h-9 w-9 place-items-center rounded-xl bg-[#FF441F] text-white"><Store size={20} /></div>
           <div>
             <h1 className="text-lg font-bold leading-tight">Store Availability <span className="text-[#FF441F]">AI</span></h1>
-            <p className="text-xs text-slate-500">Tiendas visibles en la app · 1–11 feb 2026 · {fmt(all.length)} minutos</p>
+            <p className="hidden text-xs text-slate-500 sm:block">Tiendas visibles en la app · 1–11 feb 2026 · {fmt(all.length)} minutos</p>
           </div>
           <div className="ml-auto flex gap-2">
-            <button onClick={reset} className="flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50"><RotateCcw size={15} />Ver todo</button>
-            <button onClick={loadScenario} className="flex items-center gap-1.5 rounded-lg bg-[#FF441F] px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#e63a17]"><FlaskConical size={15} />Cargar escenario de prueba</button>
+            <button onClick={reset} className="flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50"><RotateCcw size={15} /><span className="hidden sm:inline">Ver todo</span></button>
+            <button onClick={loadScenario} className="flex items-center gap-1.5 rounded-lg bg-[#FF441F] px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#e63a17]"><FlaskConical size={15} /><span className="hidden sm:inline">Cargar escenario de prueba</span><span className="sm:hidden">Demo</span></button>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto grid max-w-[1500px] gap-5 px-6 py-5 lg:grid-cols-[1fr_400px]">
+      <main className="mx-auto grid max-w-[1500px] grid-cols-1 gap-5 px-3 py-4 sm:px-6 sm:py-5 lg:grid-cols-[1fr_400px]">
         <div className="min-w-0 space-y-5">
           {scenario && <div className="rounded-xl border border-orange-200 bg-orange-50 px-4 py-3 text-sm text-orange-900"><b>Escenario de prueba:</b> domingo 8 y martes 10 de feb, 8–22h. Dos caídas fuertes: domingo 8 a las 18:32 (−44%) y martes 10 a las 15:25 (−71% durante 76 min). Pregúntale al asistente por ellas.</div>}
 
@@ -150,6 +150,7 @@ export default function App() {
 
         <Chat all={all} inc={incAll} />
       </main>
+      <a href="#chat" className="fixed bottom-5 right-5 z-30 flex items-center gap-2 rounded-full bg-[#FF441F] px-4 py-3 text-sm font-semibold text-white shadow-lg lg:hidden"><MessageCircle size={18} />Pregúntale a los datos</a>
     </div>
   )
 }

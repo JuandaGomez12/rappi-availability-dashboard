@@ -6,5 +6,5 @@ __pycache__/
 .env
 .env.*
 .vercel
-frontend/scripts/.embed.mjs
+
 frontend/scripts/qtest.mjs

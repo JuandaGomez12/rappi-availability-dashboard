@@ -26,7 +26,7 @@ jobs:
         working-directory: frontend
         env:
           BASE_PATH: /${{ github.event.repository.name }}/
-          VITE_CHAT_API: ${{ vars.VITE_CHAT_API }}
+          VITE_GROQ_KEY: ${{ secrets.GROQ_API_KEY }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: frontend/dist

@@ -37,9 +37,15 @@ export function Chat({ all, inc }: { all: Point[]; inc: Incident[] }) {
     const prev = w.onmessage
     setMsgs(m => [...m, { role: 'assistant', content: '', engine: 'Qwen2.5 + RAG' }])
     const patch = (f: (m: Msg) => Msg) => setMsgs(ms => [...ms.slice(0, -1), f(ms[ms.length - 1])])
+    // Respaldo: si Qwen no emite texto en 45 s o emite basura, se responde con el motor local.
+    const fail = (why: string) => { w.onmessage = prev; reject(new Error(why)) }
+    let got = ''
+    const timer = setTimeout(() => { if (!got) fail('timeout') }, 45000)
     w.onmessage = e => {
       const m = e.data
       if (m.id !== id) return prev?.call(w, e)
+      if (m.type === 'token') { got += m.t; if (/(.){8,}/.test(got)) { clearTimeout(timer); return fail('basura') } }
+      if (m.type === 'done' || m.type === 'error') clearTimeout(timer)
       if (m.type === 'sources') patch(x => ({ ...x, sources: m.sources }))
       if (m.type === 'token') patch(x => ({ ...x, content: x.content + m.t }))
       if (m.type === 'done') { w.onmessage = prev; resolve() }

@@ -3,9 +3,8 @@ import { pipeline, TextStreamer, type FeatureExtractionPipeline, type TextGenera
 import type { Doc } from './docs'
 
 const EMB_MODEL = 'Xenova/multilingual-e5-small'
-// WebGPU: Qwen2.5-1.5B (mejor calidad). Sin GPU: Qwen2.5-0.5B en CPU.
+// Qwen2.5-1.5B-Instruct en WebGPU (el 0.5B probado inventaba cifras).
 const LLM_GPU = 'onnx-community/Qwen2.5-1.5B-Instruct'
-const LLM_CPU = 'onnx-community/Qwen2.5-0.5B-Instruct'
 
 let embed: FeatureExtractionPipeline | null = null
 let llm: TextGenerationPipeline | null = null
@@ -23,10 +22,9 @@ async function init(base: string) {
     if (p.status === 'progress' && p.file?.endsWith('.onnx')) post({ type: 'progress', name, pct: p.progress ?? 0 })
   }
   embed = (await pipeline('feature-extraction', EMB_MODEL, { dtype: 'q8', progress_callback: progress('Embeddings') })) as FeatureExtractionPipeline
-  llm = (await pipeline('text-generation', hasGPU ? LLM_GPU : LLM_CPU, hasGPU
-    ? { dtype: 'q4f16', device: 'webgpu', progress_callback: progress('Qwen2.5') }
-    : { dtype: 'q8', progress_callback: progress('Qwen2.5') })) as TextGenerationPipeline
-  post({ type: 'ready', model: hasGPU ? 'Qwen2.5-1.5B' : 'Qwen2.5-0.5B', device: hasGPU ? 'WebGPU' : 'CPU', docs: docs.length })
+  // Sin WebGPU no se carga el LLM: un modelo pequeño en CPU inventa cifras. Se responde con RAG + dato exacto.
+  if (hasGPU) llm = (await pipeline('text-generation', LLM_GPU, { dtype: 'q4', device: 'webgpu', progress_callback: progress('Qwen2.5') })) as TextGenerationPipeline // q4 (activaciones fp32): q4f16 da basura en GPUs Intel
+  post({ type: 'ready', model: hasGPU ? 'Qwen2.5-1.5B' : 'Sin GPU: RAG + dato exacto', device: hasGPU ? 'WebGPU' : 'CPU', docs: docs.length })
 }
 
 function retrieve(qv: number[], q: string, k = 6) {
@@ -48,6 +46,7 @@ async function ask(id: number, q: string, history: { role: string; content: stri
   const o = await embed!('query: ' + q, { pooling: 'mean', normalize: true })
   const top = retrieve(Array.from(o.data as Float32Array), q)
   post({ type: 'sources', id, sources: top.map(d => ({ id: d.id, title: d.title, text: d.text })) })
+  if (!llm) { post({ type: 'token', id, t: calc }); post({ type: 'done', id }); return }
   const messages = [
     { role: 'system', content: 'Eres el analista de datos de Rappi sobre disponibilidad de tiendas. Responde en español, en máximo 4 frases, usando SOLO el DATO CALCULADO y las FICHAS. Copia las cifras exactamente como aparecen. Si la respuesta no está en las fichas, di que no tienes ese dato.' },
     ...history.slice(-4),

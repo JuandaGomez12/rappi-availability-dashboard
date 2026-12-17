@@ -10,6 +10,7 @@ export default function App() {
   const [h0, setH0] = useState(6)
   const [h1, setH1] = useState(23)
   const [th, setTh] = useState(15)
+  const [pie, setPie] = useState<number | null>(null)
   const [scenario, setScenario] = useState(false)
   const [hourType, setHourType] = useState<'bar' | 'area'>('bar')
   const [dayType, setDayType] = useState<'bar' | 'line'>('bar')
@@ -137,14 +138,24 @@ export default function App() {
               <p className="mt-1 text-[11px] text-slate-500"><i className="mr-1 inline-block h-2.5 w-2.5 rounded-sm bg-red-500 align-middle" />Días con al menos un incidente</p>
             </Card>
             <Card title="¿Cómo estuvieron las horas?" hint="Horas 7–23h por estado">
-              <div className="flex items-center gap-3">
-                <ResponsiveContainer width="55%" height={210}>
-                  <PieChart><Pie data={states} dataKey="n" nameKey="label" innerRadius="55%" outerRadius="90%" stroke="#000" strokeWidth={1}>{states.map(x => <Cell key={x.label} fill={x.color} />)}</Pie><Tooltip formatter={(v, n) => [`${v} horas`, n]} /></PieChart>
+              <div className="flex items-center gap-3" onMouseLeave={() => setPie(null)}>
+                <ResponsiveContainer width="55%" height={210} className="[&_*]:outline-none">
+                  <PieChart>
+                    <Pie data={states} dataKey="n" innerRadius="52%" outerRadius="97%" stroke="none" isAnimationActive={false} style={{ pointerEvents: 'none' }}>{states.map((x, i) => <Cell key={x.label} fill={pie === i ? x.color : 'transparent'} stroke={pie === i ? '#000' : 'none'} />)}</Pie>
+                    <Pie data={states} dataKey="n" nameKey="label" innerRadius="55%" outerRadius="90%" stroke="#000" strokeWidth={1} onMouseEnter={(_, i) => setPie(i)} onClick={(_, i) => setPie(p => (p === i ? null : i))}>{states.map((x, i) => <Cell key={x.label} fill={x.color} className="cursor-pointer outline-none" opacity={pie === null || pie === i ? 1 : 0.45} />)}</Pie>
+                  </PieChart>
                 </ResponsiveContainer>
-                <ul className="flex-1 space-y-1.5 text-xs">
-                  {states.map(x => <li key={x.label} className="flex items-center gap-2"><i className="h-3 w-3 rounded" style={{ background: x.color }} /><span className="flex-1">{x.label}</span><b className="tabular-nums">{x.pct.toFixed(0)}%</b></li>)}
+                <ul className="flex-1 space-y-1 text-xs">
+                  {states.map((x, i) => <li key={x.label}><button onMouseEnter={() => setPie(i)} onClick={() => setPie(p => (p === i ? null : i))} className={`flex w-full items-center gap-2 rounded-md px-1 py-0.5 text-left ${pie === i ? 'bg-[#EFE6D6] font-semibold' : ''}`}><i className="h-3 w-3 rounded" style={{ background: x.color }} /><span className="flex-1">{x.label}</span><b className="tabular-nums">{x.pct.toFixed(0)}%</b></button></li>)}
                 </ul>
               </div>
+              {pie !== null ? (
+                <div className="mt-2 rounded-xl border border-black bg-[#F1E8D8] p-3 text-xs leading-relaxed text-slate-700">
+                  <div className="mb-1 flex items-center gap-2 text-sm font-semibold text-slate-900"><i className="h-3 w-3 rounded" style={{ background: states[pie].color }} />{states[pie].label}: {states[pie].n} horas ({states[pie].pct.toFixed(0)}%)</div>
+                  <p>{LEGEND[pie].what}</p>
+                  <p className="mt-1">{LEGEND[pie].impact}</p>
+                </div>
+              ) : <p className="mt-2 text-[11px] text-slate-500">Pasa el cursor o toca un color para ver qué significa.</p>}
             </Card>
           </div>
 

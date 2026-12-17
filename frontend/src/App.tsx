@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Area, AreaChart, Bar, BarChart, CartesianGrid, ReferenceArea, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Line, LineChart, Pie, PieChart, ReferenceArea, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { Activity, AlertTriangle, Clock, FlaskConical, Store, TrendingDown, TrendingUp, RotateCcw, Siren, Info, SlidersHorizontal, CalendarDays, Clock3, ChevronDown } from 'lucide-react'
 import { type Point, loadData, days as getDays, filterPts, detectIncidents, kpis, dailySummary, hourlyProfile, downsample, heatmap, dayLabel, dayName, fmt, fmtM, hhmm } from './analytics'
 import { ChatWidget } from './Chat'
@@ -11,6 +11,8 @@ export default function App() {
   const [h1, setH1] = useState(23)
   const [th, setTh] = useState(15)
   const [scenario, setScenario] = useState(false)
+  const [hourType, setHourType] = useState<'bar' | 'area'>('bar')
+  const [dayType, setDayType] = useState<'bar' | 'line'>('bar')
   const [menu, setMenu] = useState<'days' | 'hours' | 'th' | null>(null)
 
   useEffect(() => { loadData().then(p => { setAll(p); setSel(new Set(getDays(p))) }) }, [])
@@ -26,6 +28,11 @@ export default function App() {
   const idx = (t: string) => { const j = chart.findIndex(c => c.t >= t); return j < 0 ? chart.length - 1 : j }
   const heat = useMemo(() => heatmap(all), [all])
   const critical = inc.filter(i => i.dropPct > 40)
+  const states = useMemo(() => {
+    const cells = heat.rows.filter(r => sel.has(r.day)).flatMap(r => r.cells).filter(c => c) as { dev: number }[]
+    const defs = [['Crítico', '#ef4444', (d: number) => d <= -25], ['Bajo', '#fb923c', (d: number) => d > -25 && d <= -10], ['Normal', '#a7f3d0', (d: number) => d > -10 && d < 10], ['Alto', '#10b981', (d: number) => d >= 10]] as const
+    return defs.map(([label, color, f]) => { const n = cells.filter(c => f(c.dev)).length; return { label, color, n, pct: cells.length ? (100 * n) / cells.length : 0 } })
+  }, [heat, sel])
 
   const toggle = (d: string) => { const s = new Set(sel); if (s.has(d)) s.delete(d); else s.add(d); if (s.size) setSel(s) }
   const loadScenario = () => { setSel(new Set(['2026-02-08', '2026-02-10'])); setH0(8); setH1(22); setTh(15); setScenario(true) }
@@ -113,16 +120,31 @@ export default function App() {
             </ResponsiveContainer>
           </Card>
 
-          <div className="grid gap-5 xl:grid-cols-2">
-            <Card title="Patrón promedio por hora">
+          <div className="grid gap-5 lg:grid-cols-2 xl:grid-cols-3">
+            <Card title="Patrón promedio por hora" action={<Toggle value={hourType} options={[['bar', 'Barras'], ['area', 'Área']]} onChange={setHourType} />}>
               <ResponsiveContainer width="100%" height={230}>
-                <BarChart data={hourly}><CartesianGrid stroke="#eef0f3" vertical={false} /><XAxis dataKey="hour" tick={{ fontSize: 10, fill: '#94a3b8' }} /><YAxis tickFormatter={fmtM} tick={{ fontSize: 11, fill: '#94a3b8' }} width={56} /><Tooltip formatter={v => [fmt(Number(v)), 'Promedio']} /><Bar dataKey="avg" fill="#FF441F" radius={[4, 4, 0, 0]} /></BarChart>
+                {hourType === 'bar'
+                  ? <BarChart data={hourly}><CartesianGrid stroke="#e7dcc8" vertical={false} /><XAxis dataKey="hour" tick={{ fontSize: 10, fill: '#64748b' }} /><YAxis tickFormatter={fmtM} tick={{ fontSize: 11, fill: '#64748b' }} width={56} /><Tooltip formatter={v => [fmt(Number(v)), 'Promedio']} /><Bar dataKey="avg" fill="#FF441F" stroke="#000" strokeWidth={0.6} radius={[4, 4, 0, 0]} /></BarChart>
+                  : <AreaChart data={hourly}><CartesianGrid stroke="#e7dcc8" vertical={false} /><XAxis dataKey="hour" tick={{ fontSize: 10, fill: '#64748b' }} /><YAxis tickFormatter={fmtM} tick={{ fontSize: 11, fill: '#64748b' }} width={56} /><Tooltip formatter={v => [fmt(Number(v)), 'Promedio']} /><Area type="monotone" dataKey="avg" stroke="#FF441F" strokeWidth={2} fill="#FF441F" fillOpacity={0.25} /></AreaChart>}
               </ResponsiveContainer>
             </Card>
-            <Card title="Pico por día">
+            <Card title="Pico por día" action={<Toggle value={dayType} options={[['bar', 'Barras'], ['line', 'Línea']]} onChange={setDayType} />}>
               <ResponsiveContainer width="100%" height={230}>
-                <BarChart data={daily}><CartesianGrid stroke="#eef0f3" vertical={false} /><XAxis dataKey="label" tick={{ fontSize: 10, fill: '#94a3b8' }} /><YAxis tickFormatter={fmtM} tick={{ fontSize: 11, fill: '#94a3b8' }} width={56} /><Tooltip formatter={v => [fmt(Number(v)), 'Pico']} /><Bar dataKey="peak" fill="#1e293b" radius={[4, 4, 0, 0]} /></BarChart>
+                {dayType === 'bar'
+                  ? <BarChart data={daily}><CartesianGrid stroke="#e7dcc8" vertical={false} /><XAxis dataKey="label" tick={{ fontSize: 10, fill: '#64748b' }} /><YAxis tickFormatter={fmtM} tick={{ fontSize: 11, fill: '#64748b' }} width={56} /><Tooltip formatter={v => [fmt(Number(v)), 'Pico']} /><Bar dataKey="peak" radius={[4, 4, 0, 0]} stroke="#000" strokeWidth={0.6}>{daily.map(d => <Cell key={d.day} fill={d.incidents ? '#ef4444' : '#1e293b'} />)}</Bar></BarChart>
+                  : <LineChart data={daily}><CartesianGrid stroke="#e7dcc8" vertical={false} /><XAxis dataKey="label" tick={{ fontSize: 10, fill: '#64748b' }} /><YAxis tickFormatter={fmtM} tick={{ fontSize: 11, fill: '#64748b' }} width={56} domain={['auto', 'auto']} /><Tooltip formatter={v => [fmt(Number(v)), 'Pico']} /><Line type="monotone" dataKey="peak" stroke="#1e293b" strokeWidth={2} dot={(p: { cx?: number; cy?: number; payload?: { incidents: number; day: string } }) => <circle key={p.payload?.day} cx={p.cx} cy={p.cy} r={5} fill={p.payload?.incidents ? '#ef4444' : '#1e293b'} stroke="#000" />} /></LineChart>}
               </ResponsiveContainer>
+              <p className="mt-1 text-[11px] text-slate-500"><i className="mr-1 inline-block h-2.5 w-2.5 rounded-sm bg-red-500 align-middle" />Días con al menos un incidente</p>
+            </Card>
+            <Card title="¿Cómo estuvieron las horas?" hint="Horas 7–23h por estado">
+              <div className="flex items-center gap-3">
+                <ResponsiveContainer width="55%" height={210}>
+                  <PieChart><Pie data={states} dataKey="n" nameKey="label" innerRadius="55%" outerRadius="90%" stroke="#000" strokeWidth={1}>{states.map(x => <Cell key={x.label} fill={x.color} />)}</Pie><Tooltip formatter={(v, n) => [`${v} horas`, n]} /></PieChart>
+                </ResponsiveContainer>
+                <ul className="flex-1 space-y-1.5 text-xs">
+                  {states.map(x => <li key={x.label} className="flex items-center gap-2"><i className="h-3 w-3 rounded" style={{ background: x.color }} /><span className="flex-1">{x.label}</span><b className="tabular-nums">{x.pct.toFixed(0)}%</b></li>)}
+                </ul>
+              </div>
             </Card>
           </div>
 
@@ -173,10 +195,10 @@ function Kpi({ icon, label, value, sub, tone, info }: { icon: React.ReactNode; l
   )
 }
 
-function Card({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
+function Card({ title, hint, action, children }: { title: string; hint?: string; action?: React.ReactNode; children: React.ReactNode }) {
   return (
     <section className="rounded-2xl border border-black bg-[#FAF5EC] p-4">
-      <div className="mb-3 flex items-baseline justify-between gap-2"><h2 className="font-semibold">{title}</h2>{hint && <span className="text-xs text-slate-400">{hint}</span>}</div>
+      <div className="mb-3 flex items-center justify-between gap-2"><h2 className="font-semibold">{title}</h2>{action ?? (hint && <span className="text-xs text-slate-500">{hint}</span>)}</div>
       {children}
     </section>
   )
@@ -246,5 +268,13 @@ function HeatMap({ heat, sel, inc }: { heat: ReturnType<typeof heatmap>; sel: Se
         </div>
       )}
     </Card>
+  )
+}
+
+function Toggle<T extends string>({ value, options, onChange }: { value: T; options: [T, string][]; onChange: (v: T) => void }) {
+  return (
+    <div className="flex overflow-hidden rounded-lg border border-black text-[11px]">
+      {options.map(([v, l]) => <button key={v} onClick={() => onChange(v)} className={`px-2 py-0.5 ${value === v ? 'bg-slate-900 text-white' : 'hover:bg-[#EFE6D6]'}`}>{l}</button>)}
+    </div>
   )
 }

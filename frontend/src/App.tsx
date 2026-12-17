@@ -1,11 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ReferenceArea, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { Activity, AlertTriangle, Bot, Clock, FlaskConical, KeyRound, Send, Store, TrendingDown, TrendingUp, Sparkles, RotateCcw } from 'lucide-react'
-import { type Point, loadData, days as getDays, filterPts, detectIncidents, kpis, dailySummary, hourlyProfile, downsample, buildContext, dayLabel, dayName, fmt, fmtM, hhmm } from './analytics'
-import { answerLocal } from './localBot'
-import { type Msg, askLLM, llmMode, getKey, setKey } from './llm'
-
-const SUGGESTIONS = ['¿Cuál fue el peor incidente?', '¿Qué día tuvo el pico más alto?', '¿Cómo estuvo el domingo 8 de feb?', '¿Cuántas tiendas hay a las 18 en promedio?', 'Compara entre semana vs fin de semana']
+import { Activity, AlertTriangle, Clock, FlaskConical, Store, TrendingDown, TrendingUp, RotateCcw, Siren } from 'lucide-react'
+import { type Point, loadData, days as getDays, filterPts, detectIncidents, kpis, dailySummary, hourlyProfile, downsample, heatmap, dayLabel, dayName, fmt, fmtM, hhmm } from './analytics'
+import { Chat } from './Chat'
 
 export default function App() {
   const [all, setAll] = useState<Point[]>([])
@@ -26,7 +23,8 @@ export default function App() {
   const hourly = useMemo(() => hourlyProfile(view), [view])
   const chart = useMemo(() => downsample(view), [view])
   const idx = (t: string) => { const j = chart.findIndex(c => c.t >= t); return j < 0 ? chart.length - 1 : j }
-  const ctx = useMemo(() => buildContext(all, incAll, { days: [...sel], h0, h1 }), [all, incAll, sel, h0, h1])
+  const heat = useMemo(() => heatmap(all), [all])
+  const critical = inc.filter(i => i.dropPct > 40)
 
   const toggle = (d: string) => { const s = new Set(sel); if (s.has(d)) s.delete(d); else s.add(d); if (s.size) setSel(s) }
   const loadScenario = () => { setSel(new Set(['2026-02-08', '2026-02-10'])); setH0(8); setH1(22); setTh(15); setScenario(true) }
@@ -53,6 +51,14 @@ export default function App() {
       <main className="mx-auto grid max-w-[1500px] gap-5 px-6 py-5 lg:grid-cols-[1fr_400px]">
         <div className="min-w-0 space-y-5">
           {scenario && <div className="rounded-xl border border-orange-200 bg-orange-50 px-4 py-3 text-sm text-orange-900"><b>Escenario de prueba:</b> domingo 8 y martes 10 de feb, 8–22h. Dos caídas fuertes: domingo 8 a las 18:32 (−44%) y martes 10 a las 15:25 (−71% durante 76 min). Pregúntale al asistente por ellas.</div>}
+
+          {inc.length > 0 && (
+            <div className={`flex items-center gap-3 rounded-xl border px-4 py-3 text-sm ${critical.length ? 'border-red-200 bg-red-50 text-red-800' : 'border-amber-200 bg-amber-50 text-amber-800'}`}>
+              <span className="relative flex h-3 w-3"><span className={`absolute inline-flex h-full w-full animate-ping rounded-full opacity-75 ${critical.length ? 'bg-red-400' : 'bg-amber-400'}`} /><span className={`relative inline-flex h-3 w-3 rounded-full ${critical.length ? 'bg-red-500' : 'bg-amber-500'}`} /></span>
+              <Siren size={16} />
+              <span><b>{critical.length ? `${critical.length} caída(s) crítica(s)` : `${inc.length} caída(s)`}</b> en la vista actual. Peor: {dayName(k!.worst!.day)} {Number(k!.worst!.day.slice(8))} feb {hhmm(k!.worst!.start)}, −{k!.worst!.dropPct.toFixed(0)}% ({fmt(k!.worst!.lost)} tiendas fuera de la app por {k!.worst!.minutes} min).</span>
+            </div>
+          )}
 
           {/* Filtros */}
           <section className="rounded-2xl border border-slate-200 bg-white p-4">
@@ -107,6 +113,23 @@ export default function App() {
             </Card>
           </div>
 
+          <Card title="Mapa de calor: día × hora" hint="% vs promedio de esa hora">
+            <div className="overflow-x-auto">
+              <table className="w-full border-separate border-spacing-0.5 text-[10px]">
+                <thead><tr><th />{heat.hours.map(h => <th key={h} className="font-normal text-slate-400">{h}</th>)}</tr></thead>
+                <tbody>{heat.rows.map(r => (
+                  <tr key={r.day} className={sel.has(r.day) ? '' : 'opacity-30'}>
+                    <td className="whitespace-nowrap pr-2 text-right text-slate-500">{dayLabel(r.day)}</td>
+                    {r.cells.map((c, j) => <td key={j} title={c ? `${dayLabel(r.day)} ${heat.hours[j]}h: ${fmt(c.avg)} tiendas (${c.dev >= 0 ? '+' : ''}${c.dev.toFixed(1)}%)` : 'sin datos'} className={`h-6 min-w-6 rounded ${heatColor(c?.dev)}`} />)}
+                  </tr>))}
+                </tbody>
+              </table>
+              <div className="mt-2 flex flex-wrap gap-3 text-[11px] text-slate-500">
+                {[['bg-red-500', 'Crítico ≤ −25%'], ['bg-orange-400', 'Bajo −10 a −25%'], ['bg-emerald-200', 'Normal'], ['bg-emerald-500', 'Alto ≥ +10%'], ['bg-slate-100', 'Sin datos']].map(([c, l]) => <span key={l} className="flex items-center gap-1"><i className={`h-3 w-3 rounded ${c}`} />{l}</span>)}
+              </div>
+            </div>
+          </Card>
+
           <Card title={`Incidentes detectados (${inc.length})`} hint={`Caída > ${th}% vs mediana de los 15 min previos, 9–21h`}>
             {inc.length === 0 ? <p className="py-6 text-center text-sm text-slate-400">Sin incidentes con este umbral 🎉</p> : (
               <div className="max-h-72 overflow-auto">
@@ -125,7 +148,7 @@ export default function App() {
           </Card>
         </div>
 
-        <Chat ctx={ctx} all={all} inc={incAll} />
+        <Chat all={all} inc={incAll} />
       </main>
     </div>
   )
@@ -159,66 +182,10 @@ function Card({ title, hint, children }: { title: string; hint?: string; childre
   )
 }
 
-function Md({ text }: { text: string }) {
-  return <>{text.split('\n').map((line, i) => <p key={i} className="min-h-[0.5em]">{line.split(/(\*\*[^*]+\*\*)/).map((s, j) => s.startsWith('**') ? <b key={j}>{s.slice(2, -2)}</b> : s)}</p>)}</>
-}
-
-function Chat({ ctx, all, inc }: { ctx: string; all: Point[]; inc: ReturnType<typeof detectIncidents> }) {
-  const [msgs, setMsgs] = useState<Msg[]>([{ role: 'assistant', content: 'Hola 👋 Soy tu analista de disponibilidad. Pregúntame por picos, caídas, días u horas específicas.' }])
-  const [q, setQ] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [mode, setMode] = useState(llmMode())
-  const [showKey, setShowKey] = useState(false)
-  const end = useRef<HTMLDivElement>(null)
-  useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth' }) }, [msgs])
-
-  const send = async (text: string) => {
-    if (!text.trim() || busy) return
-    const hist = msgs
-    setMsgs(m => [...m, { role: 'user', content: text }]); setQ(''); setBusy(true)
-    let a: string
-    try { a = await askLLM(text, ctx, hist.slice(1)) } catch (e) {
-      a = answerLocal(text, all, inc)
-      if ((e as Error).message !== 'no-llm') a += '\n_(LLM no disponible, respondí con el motor local)_'
-    }
-    setMsgs(m => [...m, { role: 'assistant', content: a }]); setBusy(false)
-  }
-
-  return (
-    <aside className="flex h-[calc(100vh-110px)] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white lg:sticky lg:top-[84px]">
-      <div className="flex items-center gap-2 border-b border-slate-100 px-4 py-3">
-        <div className="grid h-8 w-8 place-items-center rounded-lg bg-orange-100 text-[#FF441F]"><Bot size={18} /></div>
-        <div><div className="text-sm font-semibold">Asistente de datos</div><div className="text-[11px] text-slate-400">{mode === 'local' ? 'Motor local (sin LLM)' : mode === 'gemini' ? 'Gemini 2.5 Flash · tu key' : 'LLM vía API'}</div></div>
-        {mode !== 'server' && <button onClick={() => setShowKey(s => !s)} className="ml-auto rounded-lg p-2 text-slate-400 hover:bg-slate-100" title="Configurar API key"><KeyRound size={16} /></button>}
-      </div>
-      {showKey && <KeyBox onDone={() => { setMode(llmMode()); setShowKey(false) }} />}
-      <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4 text-sm">
-        {msgs.map((m, i) => (
-          <div key={i} className={`max-w-[90%] rounded-2xl px-3 py-2 leading-relaxed ${m.role === 'user' ? 'ml-auto bg-[#FF441F] text-white' : 'bg-slate-100'}`}><Md text={m.content} /></div>
-        ))}
-        {busy && <div className="w-16 animate-pulse rounded-2xl bg-slate-100 px-3 py-2">…</div>}
-        <div ref={end} />
-      </div>
-      <div className="flex flex-wrap gap-1.5 px-4 pb-2">
-        {SUGGESTIONS.map(s => <button key={s} onClick={() => send(s)} className="flex items-center gap-1 rounded-full border border-slate-200 px-2.5 py-1 text-[11px] text-slate-600 hover:border-[#FF441F] hover:text-[#FF441F]"><Sparkles size={11} />{s}</button>)}
-      </div>
-      <form onSubmit={e => { e.preventDefault(); send(q) }} className="flex gap-2 border-t border-slate-100 p-3">
-        <input value={q} onChange={e => setQ(e.target.value)} placeholder="Pregunta sobre los datos…" className="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#FF441F]" />
-        <button disabled={busy} className="grid w-10 place-items-center rounded-xl bg-[#FF441F] text-white disabled:opacity-50"><Send size={16} /></button>
-      </form>
-    </aside>
-  )
-}
-
-function KeyBox({ onDone }: { onDone: () => void }) {
-  const [k, setK] = useState(getKey())
-  return (
-    <div className="space-y-2 border-b border-slate-100 bg-slate-50 px-4 py-3 text-xs">
-      <p className="text-slate-500">Pega una API key de Gemini (gratis en aistudio.google.com). Se guarda solo en este navegador.</p>
-      <div className="flex gap-2">
-        <input value={k} onChange={e => setK(e.target.value)} type="password" placeholder="AIza…" className="flex-1 rounded-lg border border-slate-200 px-2 py-1.5" />
-        <button onClick={() => { setKey(k.trim()); onDone() }} className="rounded-lg bg-slate-900 px-3 text-white">Guardar</button>
-      </div>
-    </div>
-  )
+function heatColor(dev?: number) {
+  if (dev === undefined) return 'bg-slate-100'
+  if (dev <= -25) return 'bg-red-500'
+  if (dev <= -10) return 'bg-orange-400'
+  if (dev >= 10) return 'bg-emerald-500'
+  return 'bg-emerald-200'
 }

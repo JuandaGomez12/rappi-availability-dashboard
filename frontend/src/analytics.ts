@@ -118,3 +118,15 @@ export function buildContext(all: Point[], inc: Incident[], view: { days: string
     ...inc.map(i => `${i.day} ${hhmm(i.start)}-${hhmm(i.end)} (${i.minutes} min): de ${fmt(i.baseline)} a ${fmt(i.minV)} tiendas (-${i.dropPct.toFixed(1)}%, ${fmt(i.lost)} tiendas perdidas)`),
   ].join('\n')
 }
+
+// Mapa de calor: promedio por día×hora y desviación vs el promedio de esa hora en todos los días.
+export function heatmap(all: Point[]) {
+  const hours = [...new Set(all.map(p => p.hour))].sort((a, b) => a - b).filter(h => h >= 7)
+  const cell = new Map<string, number[]>()
+  all.forEach(p => { const k = p.day + '|' + p.hour; cell.set(k, [...(cell.get(k) ?? []), p.v]) })
+  const hAvg = new Map(hours.map(h => [h, avg(all.filter(p => p.hour === h).map(p => p.v))]))
+  return {
+    hours,
+    rows: days(all).map(day => ({ day, cells: hours.map(h => { const v = cell.get(day + '|' + h); if (!v) return null; const a = avg(v); return { avg: a, dev: ((a - hAvg.get(h)!) / hAvg.get(h)!) * 100 } }) })),
+  }
+}

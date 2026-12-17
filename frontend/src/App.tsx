@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ReferenceArea, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { Activity, AlertTriangle, Clock, FlaskConical, Store, TrendingDown, TrendingUp, RotateCcw, Siren, MessageCircle, Info } from 'lucide-react'
+import { Activity, AlertTriangle, Clock, FlaskConical, Store, TrendingDown, TrendingUp, RotateCcw, Siren, Info, SlidersHorizontal, CalendarDays, Clock3, ChevronDown } from 'lucide-react'
 import { type Point, loadData, days as getDays, filterPts, detectIncidents, kpis, dailySummary, hourlyProfile, downsample, heatmap, dayLabel, dayName, fmt, fmtM, hhmm } from './analytics'
-import { Chat } from './Chat'
+import { ChatWidget } from './Chat'
 
 export default function App() {
   const [all, setAll] = useState<Point[]>([])
@@ -11,6 +11,7 @@ export default function App() {
   const [h1, setH1] = useState(23)
   const [th, setTh] = useState(15)
   const [scenario, setScenario] = useState(false)
+  const [menu, setMenu] = useState<'days' | 'hours' | 'th' | null>(null)
 
   useEffect(() => { loadData().then(p => { setAll(p); setSel(new Set(getDays(p))) }) }, [])
 
@@ -48,7 +49,7 @@ export default function App() {
         </div>
       </header>
 
-      <main className="mx-auto grid max-w-[1500px] grid-cols-1 gap-5 px-3 py-4 sm:px-6 sm:py-5 lg:grid-cols-[1fr_400px]">
+      <main className="mx-auto grid max-w-[1500px] grid-cols-1 gap-5 px-3 py-4 sm:px-6 sm:py-5">
         <div className="min-w-0 space-y-5">
           {scenario && <div className="rounded-xl border border-orange-200 bg-orange-50 px-4 py-3 text-sm text-orange-900"><b>Escenario de prueba:</b> domingo 8 y martes 10 de feb, 8–22h. Dos caídas fuertes: domingo 8 a las 18:32 (−44%) y martes 10 a las 15:25 (−71% durante 76 min). Pregúntale al asistente por ellas.</div>}
 
@@ -60,17 +61,29 @@ export default function App() {
             </div>
           )}
 
-          {/* Filtros */}
-          <section className="rounded-2xl border border-black bg-[#FAF5EC] p-4">
-            <div className="flex flex-wrap gap-1.5">
-              {allDays.map(d => (
-                <button key={d} onClick={() => toggle(d)} className={`rounded-full px-3 py-1 text-xs font-medium transition ${sel.has(d) ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'}`}>{dayLabel(d)}</button>
+          {/* Filtros: en celular cada filtro es un mini menú desplegable; en escritorio todo visible */}
+          <section className="rounded-2xl border border-black bg-[#FAF5EC] p-3 sm:p-4">
+            <div className="flex items-center gap-1.5 sm:hidden">
+              <SlidersHorizontal size={16} />
+              {([['days', <CalendarDays size={13} />, sel.size === allDays.length ? 'Días' : `${sel.size} días`], ['hours', <Clock3 size={13} />, `${h0}–${h1}h`], ['th', <AlertTriangle size={13} />, `${th}%`]] as const).map(([key, icon, label]) => (
+                <button key={key} onClick={() => setMenu(m => (m === key ? null : key))} className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-black px-2.5 py-1 text-xs font-medium ${menu === key ? 'bg-slate-900 text-white' : 'bg-[#FAF5EC]'}`}>
+                  {icon}{label}<ChevronDown size={12} className={`transition ${menu === key ? 'rotate-180' : ''}`} />
+                </button>
               ))}
             </div>
-            <div className="mt-4 grid gap-4 sm:grid-cols-3">
-              <Range label="Desde" value={h0} min={0} max={h1} onChange={setH0} suffix="h" />
-              <Range label="Hasta" value={h1} min={h0} max={23} onChange={setH1} suffix="h" />
-              <Range label="Umbral de incidente (caída súbita)" value={th} min={5} max={50} onChange={setTh} suffix="%" />
+            <div className={`flex-wrap gap-1.5 max-sm:mt-3 ${menu === 'days' ? 'flex' : 'hidden'} sm:flex`}>
+              {allDays.map(d => (
+                <button key={d} onClick={() => toggle(d)} className={`rounded-full px-3 py-1 text-xs font-medium transition ${sel.has(d) ? 'bg-slate-900 text-white' : 'bg-[#EFE6D6] text-slate-500 hover:bg-[#E6DAC4]'}`}>{dayLabel(d)}</button>
+              ))}
+            </div>
+            <div className="grid gap-4 sm:mt-4 sm:grid-cols-3">
+              <div className={`grid gap-4 max-sm:mt-3 sm:contents ${menu === 'hours' ? '' : 'max-sm:hidden'}`}>
+                <Range label="Desde" value={h0} min={0} max={h1} onChange={setH0} suffix="h" />
+                <Range label="Hasta" value={h1} min={h0} max={23} onChange={setH1} suffix="h" />
+              </div>
+              <div className={`max-sm:mt-3 ${menu === 'th' ? '' : 'max-sm:hidden'}`}>
+                <Range label="Umbral de incidente (caída súbita)" value={th} min={5} max={50} onChange={setTh} suffix="%" />
+              </div>
             </div>
           </section>
 
@@ -148,9 +161,8 @@ export default function App() {
           </Card>
         </div>
 
-        <Chat all={all} inc={incAll} />
       </main>
-      <a href="#chat" className="fixed bottom-5 right-5 z-30 flex items-center gap-2 rounded-full bg-[#FF441F] px-4 py-3 text-sm font-semibold text-white shadow-lg lg:hidden"><MessageCircle size={18} />Pregúntale a los datos</a>
+      <ChatWidget all={all} inc={incAll} />
     </div>
   )
 }

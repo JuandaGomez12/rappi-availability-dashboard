@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Bot, Send, Sparkles, Zap, BookOpen } from 'lucide-react'
+import { Send, Sparkles, Zap, BookOpen, X } from 'lucide-react'
 import type { Point, Incident } from './analytics'
 import { answerLocal } from './localBot'
 import { buildDocs } from './rag/docs'
@@ -11,7 +11,20 @@ type Msg = { role: 'user' | 'assistant'; content: string; sources?: Src[]; engin
 
 const SUGGESTIONS = ['¿Cuál fue el peor incidente?', '¿Qué día tuvo el pico más alto?', '¿Cómo estuvo el domingo 8 de feb a las 19?', '¿Cuántas tiendas había el martes 10 a las 15?', 'Compara fin de semana vs entre semana']
 
-export function Chat({ all, inc }: { all: Point[]; inc: Incident[] }) {
+// Cara del asistente (SVG propio)
+export function BotFace({ size = 40 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden>
+      <line x1="32" y1="4" x2="32" y2="12" stroke="#000" strokeWidth="2.5" /><circle cx="32" cy="4" r="3.5" fill="#FF441F" stroke="#000" strokeWidth="2" />
+      <rect x="8" y="12" width="48" height="42" rx="16" fill="#FF441F" stroke="#000" strokeWidth="2.5" />
+      <rect x="15" y="21" width="34" height="22" rx="10" fill="#FAF5EC" stroke="#000" strokeWidth="2" />
+      <circle cx="25" cy="30" r="3.5" fill="#000" /><circle cx="39" cy="30" r="3.5" fill="#000" />
+      <path d="M26 36 q6 5 12 0" stroke="#000" strokeWidth="2.5" fill="none" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+export function Chat({ all, inc, onClose }: { all: Point[]; inc: Incident[]; onClose: () => void }) {
   const docs = useMemo(() => buildDocs(all), [all])
   const search = useMemo(() => makeIndex(docs), [docs])
   const [msgs, setMsgs] = useState<Msg[]>([{ role: 'assistant', content: 'Hola 👋 Soy tu asistente de disponibilidad de tiendas. Pregúntame por un día, una hora, los picos o las caídas.' }])
@@ -42,14 +55,14 @@ export function Chat({ all, inc }: { all: Point[]; inc: Incident[] }) {
   }
 
   return (
-    <aside id="chat" className="flex min-w-0 h-[78vh] scroll-mt-20 flex-col overflow-hidden rounded-2xl border border-black bg-[#FAF5EC] lg:sticky lg:top-[84px] lg:h-[calc(100vh-110px)]">
+    <aside id="chat" className="flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-black bg-[#FAF5EC] shadow-[4px_4px_0_#000]">
       <div className="flex items-center gap-2 border-b border-black/15 px-4 py-3">
-        <div className="grid h-8 w-8 place-items-center rounded-lg bg-orange-100 text-[#FF441F]"><Bot size={18} /></div>
+        <BotFace size={34} />
         <div className="min-w-0">
           <div className="text-sm font-semibold">Asistente de disponibilidad</div>
           <div className="flex items-center gap-1 text-[11px] text-emerald-600"><Zap size={11} />En línea · datos 1–11 feb</div>
         </div>
-        <span className="ml-auto h-2.5 w-2.5 rounded-full bg-emerald-500" />
+        <button onClick={onClose} aria-label="Cerrar chat" className="ml-auto grid h-8 w-8 place-items-center rounded-lg border border-black/20 hover:bg-[#F1E8D8]"><X size={16} /></button>
       </div>
       <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4 text-sm">
         {msgs.map((m, i) => (
@@ -78,4 +91,29 @@ export function Chat({ all, inc }: { all: Point[]; inc: Incident[] }) {
 
 function Md({ text }: { text: string }) {
   return <>{text.split('\n').map((line, i) => <p key={i} className="min-h-[0.5em]">{line.split(/(\*\*[^*]+\*\*)/).map((s, j) => s.startsWith('**') ? <b key={j}>{s.slice(2, -2)}</b> : s)}</p>)}</>
+}
+
+// Burbuja flotante + saludo de bienvenida + panel del chat
+export function ChatWidget({ all, inc }: { all: Point[]; inc: Incident[] }) {
+  const [open, setOpen] = useState(false)
+  const [greet, setGreet] = useState(false)
+  useEffect(() => { const t = setTimeout(() => setGreet(true), 1200); return () => clearTimeout(t) }, [])
+  return (
+    <>
+      <div className={`fixed inset-0 z-40 bg-black/30 p-2 sm:inset-auto sm:bottom-24 sm:right-5 sm:h-[620px] sm:max-h-[calc(100vh-120px)] sm:w-[400px] sm:bg-transparent sm:p-0 ${open ? 'block' : 'hidden'}`}>
+        <Chat all={all} inc={inc} onClose={() => setOpen(false)} />
+      </div>
+      {greet && !open && (
+        <div className="fixed bottom-24 right-5 z-40 w-64 rounded-2xl rounded-br-sm border border-black bg-[#FAF5EC] p-3 text-sm shadow-[3px_3px_0_#000]">
+          <button onClick={() => setGreet(false)} aria-label="Cerrar saludo" className="absolute right-2 top-2 text-slate-400 hover:text-slate-700"><X size={14} /></button>
+          <p className="pr-4"><b>¡Hola! 👋</b> Aquí ves cuántas tiendas Rappi estuvieron disponibles en la app, sus picos y las caídas críticas.</p>
+          <button onClick={() => setOpen(true)} className="mt-2 font-semibold text-[#FF441F]">Pregúntame lo que quieras de los datos →</button>
+        </div>
+      )}
+      <button onClick={() => { setOpen(o => !o); setGreet(false) }} aria-label="Abrir asistente" className={`fixed bottom-5 right-5 z-50 grid h-16 w-16 place-items-center rounded-full border-2 border-black bg-[#FAF5EC] shadow-[3px_3px_0_#000] transition hover:-translate-y-0.5 ${open ? 'max-sm:hidden' : ''}`}>
+        <BotFace size={44} />
+        {!open && <span className="absolute right-0.5 top-0.5 h-3.5 w-3.5 rounded-full border-2 border-[#FAF5EC] bg-emerald-500" />}
+      </button>
+    </>
+  )
 }
